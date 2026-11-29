@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+- **The app does everything now.** Plain `jobscout` opens it in your browser: a first-run setup form (or "Try with demo data"), **Add a company by pasting a link** (Greenhouse, Lever and Ashby boards are recognised; anything else becomes a careers page), a **Scan now** button that runs in the background, a Settings page, and an **Add** page for pasted job posts and earlier applications.
+- **Record applications you made before using JobScout:** Add page or `jobscout applied "Company" --role "..." --date YYYY-MM-DD`. They are hidden from suggestions and get a follow-up date.
+- Redesigned to match the website: four plain tabs (Today, Applied, Add, More), a score receipt on every lead, friendly skip reasons, helpful empty states. Still no JavaScript, no CDN, no inline styles.
+- Pasted company links are validated (`javascript:`, `ftp:` and non-domains are refused).
+
 ## 0.5.0
 - **`jobscout next`**: tells you the next step from where you are (no profile, no companies, first scan, leads waiting, follow-ups due, failing companies).
 - Friendlier `--help` with a quick start; shorter usage line.

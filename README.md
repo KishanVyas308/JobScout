@@ -32,13 +32,19 @@ Every lead gets a receipt like this. If something is filtered out, you can see *
 
 ## See it in 60 seconds
 
-Needs Python 3.11+ (macOS, Linux; see the Windows note below).
+Needs Python 3.11+ (macOS, Linux; see the Windows note below). **Prefer clicking to typing? After installing, run `jobscout` on its own.** It opens the app in your browser: set up, add companies by pasting a link, scan, and apply, all with buttons.
 
 ```bash
 git clone https://github.com/KishanVyas308/JobScout && cd JobScout
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e .
 
+jobscout                    # opens the app. Press "Try with demo data" to look around (no network)
+```
+
+Or stay in the terminal:
+
+```bash
 jobscout demo               # made-up profile and companies, no network
 jobscout scan --offline     # first scan = the baseline
 jobscout today              # ranked leads, each with a written score
@@ -50,6 +56,8 @@ Lost at any point? Run **`jobscout next`**. It looks at where you are and tells 
 > **Windows:** activate with `.venv\Scripts\activate`, and use `Get-Clipboard | jobscout paste` for pasting. JobScout is developed and tested on macOS; I have not run it on Windows or Linux myself, so tell me what breaks.
 
 ## Set it up for real (about 10 minutes)
+
+> **Everything below can be done in the app.** Run `jobscout`; the first screen is the setup form, **Add** takes a pasted link, and **Scan now** is in the top corner. The commands are for people who like a terminal.
 
 **1. Tell it about you.** About 3 minutes; the answers stay in `~/.jobscout/profile.yaml`, which you can edit any time.
 ```bash
@@ -89,6 +97,8 @@ jobscout explain <id>                      # the full score, filters and history
 
 **5. Make it daily.** Templates for cron, macOS launchd and a systemd timer are in [`deploy/`](deploy/); see [docs/server.md](docs/server.md). If your computer was off, `jobscout today` catches up first.
 
+**Already applied somewhere before you installed this?** Record it so it never shows up again and you get a follow-up reminder: use **Add → A job you already applied to** in the app, or `jobscout applied "Acme" --role "Python Developer" --date 2026-11-01`.
+
 ## Paste anything
 
 Got a job post on WhatsApp, Telegram or from a placement cell? Turn it into a scored lead:
@@ -96,18 +106,19 @@ Got a job post on WhatsApp, Telegram or from a placement cell? Turn it into a sc
 pbpaste | jobscout paste                 # macOS.   Linux: wl-paste | jobscout paste   (or xclip -o)
 jobscout import-email alert.eml          # saved job-alert emails; links are listed, never opened
 ```
-Or use the **Paste a lead** page in the dashboard (`jobscout serve`, then open <http://127.0.0.1:8765>).
+Or use **Add → Paste a job post** in the app (`jobscout`).
 
 ## I want to…
 
 | I want to… | Run |
 |---|---|
+| Use buttons instead of commands | `jobscout` (opens the app in your browser) |
 | Know what to do next | `jobscout next` |
 | See today's best leads | `jobscout today` |
 | Understand one score | `jobscout explain <id>` |
 | See what my filters removed | `jobscout today --show-excluded` |
-| Use a browser instead of the terminal | `jobscout serve` |
-| Track my applications and follow-ups | `jobscout tracker` · `jobscout followups` |
+| Track my applications and follow-ups | the **Applied** tab, or `jobscout tracker` · `jobscout followups` |
+| Record a job I applied to earlier | **Add** tab, or `jobscout applied "Acme" --role "..."` |
 | Reuse answers (notice period, links) | `jobscout answers set notice_period "Immediate"` |
 | Learn what skills I'm missing | `jobscout gaps` (each gap comes with a two-week project) |
 | Check my resume against the roles I want | `jobscout resume-check cv.txt` (shows keywords; never rewrites it) |
@@ -152,7 +163,7 @@ Hides roles below your level, roles asking far more than you have, pay under abo
 - **Enforced in code:** one module does all network access; every adapter declares its hosts; any other host is blocked, including after a redirect; a test fails if adapter code reads an environment variable or mentions an auth header. `jobscout doctor` lists every host it may contact.
 - **Polite:** one request per company per run, at least 1 second between requests to a host, honest User-Agent, 20-hour cache, bounded retries, robots.txt honoured for careers pages. A failing company is paused rather than hammered (`jobscout attention`).
 - **Local files:** `~/.jobscout` (change with `--home`). Your profile, database and exports are git-ignored.
-- **Dashboard:** localhost only, no JavaScript, no CDN, a CSRF token on every form. A private-network mode with a local password exists for a trusted LAN; read [docs/server.md](docs/server.md) first.
+- **The app:** localhost only, no JavaScript, no CDN, a CSRF token on every form, and a strict content-security policy. A private-network mode with a local password exists for a trusted LAN; read [docs/server.md](docs/server.md) first.
 
 ## What it will never do
 
@@ -160,7 +171,7 @@ Apply for you. Send messages or emails. Fill forms. Log in anywhere. Solve CAPTC
 
 ## How well does it work? (honest status)
 
-Version 0.5. 240+ offline tests pass. The table is what has actually been tried.
+Version 0.6. 260+ offline tests pass. The table is what has actually been tried.
 
 | | Status |
 |---|---|
@@ -170,7 +181,7 @@ Version 0.5. 240+ offline tests pass. The table is what has actually been tried.
 | OpenStreetMap discovery, local-model rephrase | **Never run live.** Tested on made-up responses only. |
 | Fresher results on real Indian data | **Thin.** The real boards tried had almost no entry-level India engineering roles. The fresher path is mostly exercised on synthetic data. |
 | Windows, Linux | Not tested by me. |
-| Dashboard | Checked in a browser once and with automated tests; not used for real. |
+| The app (dashboard) | Redesigned in 0.6. Clicked through once in a real browser (first run, demo data, recording an earlier application) and covered by automated tests; not used for real over days. Layout was checked at desktop and phone widths, light mode mainly. |
 
 **Small-city coverage starts slow.** There is no bundled list of real companies, on purpose (every row has to be verified first). Your list grows from the companies you add, the leads you paste and the discovery commands, over days and weeks. Always check a posting yourself before you apply or pay anything.
 

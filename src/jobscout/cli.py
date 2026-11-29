@@ -8,12 +8,12 @@ import sqlite3
 import sys
 import tempfile
 import zipfile
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from urllib.parse import urlparse
 
-from . import __version__, gaps as gaps_mod, packcheck, referrals, report as report_mod, demo as demo_mod, digest as digest_mod, discovery, emailimport, guards, paste as paste_mod
+from . import __version__, service, gaps as gaps_mod, packcheck, referrals, report as report_mod, demo as demo_mod, digest as digest_mod, discovery, emailimport, guards, paste as paste_mod
 from .config import data_dir, home_dir, iso, load_config, parse_iso, utcnow
 from .db import connect
 from .layers import l0_profile, l3_normalise, l5_filters, l6_scoring, l9_action, l10_feedback
@@ -465,6 +465,14 @@ def cmd_next(a, ctx: Ctx):
     return 0
 
 
+def cmd_applied(a, ctx: Ctx):
+    when = datetime.fromisoformat(a.date).replace(tzinfo=timezone.utc) if a.date else None
+    r = service.record_past_application(ctx.conn, ctx.cfg, a.company, a.role, ctx.now, when)
+    emit(ctx, r, f"Recorded: you applied to {r['role']} at {r['company']}. It will not be suggested again"
+                 + (f"; follow-up on {r['followup_at'][:10]}." if r.get("followup_at") else "."))
+    return 0
+
+
 def cmd_serve(a, ctx: Ctx):
     import ipaddress
     from . import auth
@@ -485,7 +493,11 @@ def cmd_serve(a, ctx: Ctx):
         print("Note: this is plain HTTP; the password and your leads are readable on that network. "
               "Prefer an SSH tunnel (ssh -L 8765:127.0.0.1:8765 host) unless you trust the network.", file=sys.stderr)
     app = create_app(ctx.home, allowed_hosts=tuple(a.allow_host or ()))
-    print(f"JobScout dashboard on http://{a.host}:{a.port}  (Ctrl+C to stop)")
+    url = f"http://{'127.0.0.1' if a.host == 'localhost' else a.host}:{a.port}"
+    print(f"JobScout is open at {url}   (press Ctrl+C here to stop it)")
+    if not a.no_open:
+        import threading, webbrowser
+        threading.Timer(1.0, lambda: webbrowser.open(url)).start()
     app.run(host=a.host, port=a.port, debug=False)
     return 0
 
@@ -628,6 +640,7 @@ def cmd_layer(a, ctx: Ctx):
 # ------------------------------------------------------------------ parser
 EPILOG = """\
 Start here
+  jobscout                                                        open the app in your browser (easiest)
   jobscout demo && jobscout scan --offline && jobscout today     try it with made-up data (no network)
   jobscout init                                                   set up your own profile
   jobscout next                                                   not sure what to do? ask this
@@ -657,7 +670,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--json", action="store_true", help="machine-readable output")
     p.add_argument("--now", help=argparse.SUPPRESS)
     p.add_argument("--version", action="version", version=f"jobscout {__version__}")
-    sp = p.add_subparsers(dest="cmd", required=True, metavar="command")
+    sp = p.add_subparsers(dest="cmd", required=False, metavar="command")
 
     sp.add_parser("next", help="not sure what to do? this tells you, based on where you are").set_defaults(fn=cmd_next)
 
@@ -749,6 +762,7 @@ def build_parser() -> argparse.ArgumentParser:
     s = sp.add_parser("serve", help="local dashboard (localhost; or a private IP with a local password)")
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--allow-host", action="append", help="extra Host header to accept (private-network mode)")
+    s.add_argument("--no-open", action="store_true", help="do not open the browser automatically")
     s.add_argument("--port", type=int, default=8765)
     s.set_defaults(fn=cmd_serve)
     s = sp.add_parser("feedback", help="what your skips and saves have taught the scorer; filter suggestions; reset")
@@ -791,6 +805,11 @@ def build_parser() -> argparse.ArgumentParser:
     for k in ("enable", "disable"):
         fs.add_parser(k).add_argument("name", choices=["remotive", "remoteok"])
     s.set_defaults(fn=cmd_feed)
+    s = sp.add_parser("applied", help="record a job you applied to earlier (before using JobScout)")
+    s.add_argument("company")
+    s.add_argument("--role", required=True)
+    s.add_argument("--date", help="YYYY-MM-DD (default: today)")
+    s.set_defaults(fn=cmd_applied)
     s = sp.add_parser("paste", help="turn pasted job text (stdin or --file) into a lead")
     s.add_argument("--file")
     s.add_argument("--company", help="employer name if the text does not say")
@@ -823,7 +842,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if not getattr(args, "fn", None):          # plain `jobscout`: open the dashboard in the browser
+        args = parser.parse_args([*(sys.argv[1:] if argv is None else argv), "serve"])
     try:
         ctx = Ctx(args)
         return args.fn(args, ctx) or 0

@@ -21,18 +21,26 @@ def subcommands() -> set[str]:
     raise AssertionError("no subcommands found")
 
 
+def code_spans(text: str, html: bool = False) -> str:
+    """Only text a user would copy: fenced/inline code in Markdown, or <pre>/<code> in HTML. Prose is ignored."""
+    if html:
+        parts = re.findall(r"<(?:pre|code)[^>]*>(.*?)</(?:pre|code)>", text, re.S)
+        return "\n".join(re.sub(r"<[^>]+>", "", x) for x in parts)
+    return "\n".join(re.findall(r"```.*?\n(.*?)```", text, re.S) + re.findall(r"`([^`\n]+)`", text))
+
+
 def mentioned_commands(text: str) -> set[str]:
-    return set(re.findall(r"(?<![\w/.-])jobscout (?:--\S+ \S+ )*([a-z][a-z-]+)", text)) - {"is", "in", "to", "never", "and", "the", "will", "finds"}
+    return set(re.findall(r"(?<![\w/.-])jobscout (?:--\S+ \S+ )*([a-z][a-z-]+)", text))
 
 
 def test_every_command_the_readme_mentions_exists():
-    cmds = mentioned_commands(README)
+    cmds = mentioned_commands(code_spans(README))
     assert {"demo", "scan", "today", "next", "init", "gaps", "report", "doctor"} <= cmds
     assert cmds <= subcommands(), cmds - subcommands()
 
 
 def test_every_command_the_site_mentions_exists():
-    cmds = mentioned_commands(re.sub(r"<[^>]+>", "", SITE))
+    cmds = mentioned_commands(code_spans(SITE, html=True))
     assert {"demo", "scan", "today", "next"} <= cmds
     assert cmds <= subcommands(), cmds - subcommands()
 

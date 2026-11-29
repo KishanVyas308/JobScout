@@ -1,8 +1,20 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block title %}{{ brand }}{% endblock %}</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
-<body><nav><b>{{ brand }}</b><a href="{{ url_for('today') }}">Today</a><a href="{{ url_for('tracker') }}">Tracker</a>
-<a href="{{ url_for('paste') }}">Paste a lead</a><a href="{{ url_for('answers') }}">Answers</a><a href="{{ url_for('companies') }}">Companies</a>
-<a href="{{ url_for('gaps') }}">Skill gaps</a><a href="{{ url_for('feedback') }}">Feedback</a><a href="{{ url_for('excluded') }}">Filtered out</a><a href="{{ url_for('attention') }}">Needs attention</a></nav>
-<main>{% with m = get_flashed_messages() %}{% for x in m %}<div class="flash">{{ x }}</div>{% endfor %}{% endwith %}
+<body><header class="top"><div class="wrap">
+<a class="brand" href="{{ url_for('today') }}"><i aria-hidden="true"></i>{{ brand }}</a>
+{% if has_profile %}<nav class="nav" aria-label="Main">
+<a href="{{ url_for('today') }}" {% if request.endpoint in ('today','lead') %}class="on" aria-current="page"{% endif %}>Today</a>
+<a href="{{ url_for('tracker') }}" {% if request.endpoint == 'tracker' %}class="on" aria-current="page"{% endif %}>Applied</a>
+<a href="{{ url_for('add') }}" {% if request.endpoint in ('add','paste') %}class="on" aria-current="page"{% endif %}>Add</a>
+<a href="{{ url_for('more') }}" {% if request.endpoint in ('more','gaps','feedback','excluded','answers','companies','attention','settings') %}class="on" aria-current="page"{% endif %}>More</a>
+</nav>
+{% if scanning %}<a class="busy" href="{{ url_for('scanning') }}">Checking companies…</a>
+{% else %}<form class="scanform" method="post" action="{{ url_for('scan') }}"><input type="hidden" name="_token" value="{{ token }}"><button class="primary small">Scan now</button></form>{% endif %}
+{% endif %}
+</div></header>
+<main><div class="wrap">
+{% with m = get_flashed_messages() %}{% for x in m %}<div class="flash" role="status">{{ x }}</div>{% endfor %}{% endwith %}
 {% block body %}{% endblock %}
-{% if not discreet %}<p class="mut" style="margin-top:2rem">Local only. JobScout finds leads; it never applies or messages anyone. Verify every posting yourself.</p>{% endif %}</main></body></html>
+</div></main>
+{% if not discreet %}<footer class="footer"><div class="wrap">Runs on this computer only. It finds leads; it never applies or messages anyone for you. Check every posting yourself.</div></footer>{% endif %}
+</body></html>

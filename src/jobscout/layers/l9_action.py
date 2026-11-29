@@ -25,16 +25,18 @@ def resolve(conn: sqlite3.Connection, prefix: str) -> str:
 
 
 # ------------------------------------------------------------------ actions
-def set_status(conn, fp: str, status: str, now: datetime, cfg: dict, notes: str = "") -> dict:
+def set_status(conn, fp: str, status: str, now: datetime, cfg: dict, notes: str = "", applied_at: datetime | None = None) -> dict:
     if status not in PIPELINE:
         raise ValueError(f"status must be one of {', '.join(PIPELINE)}")
     job = conn.execute("SELECT company_id FROM jobs WHERE fingerprint=?", (fp,)).fetchone()
     cur = conn.execute("SELECT * FROM applications WHERE fingerprint=?", (fp,)).fetchone()
+    applied_at_param = applied_at
     applied_at = cur["applied_at"] if cur else None
     follow = cur["followup_at"] if cur else None
     if status in ACTIVE and not applied_at:
-        applied_at = iso(now)
-        follow = iso(now + timedelta(days=cfg["suppression"]["followup_days"]))
+        when = applied_at_param or now
+        applied_at = iso(when)
+        follow = iso(when + timedelta(days=cfg["suppression"]["followup_days"]))
     if status in ("interviewing", "offer", "closed"):
         follow = None
     conn.execute(
@@ -91,6 +93,15 @@ def suppression(conn, job: sqlite3.Row, score: int, cfg: dict, now: datetime) ->
     return False, "", None
 
 
+def _components(br: dict) -> list[dict]:
+    out = []
+    for name, c in br["components"].items():
+        pct = c["points"] / c["weight"] if c["weight"] else 0
+        out.append({"name": name.replace("_", " "), "points": c["points"], "weight": c["weight"],
+                    "reason": c["reason"], "bucket": int(round(max(0, min(1, pct)) * 20)) * 5})
+    return out
+
+
 def readiness(norm: dict, br: dict) -> int | None:
     """Share of the listed skills you already have (growth skills do not count). None when the posting lists none."""
     total = len(norm["skills"])
@@ -111,6 +122,7 @@ def _lead_dict(r: sqlite3.Row, norm: dict, ev: sqlite3.Row, note: str | None, re
         "warnings": json.loads(ev["warnings"]), "trust": json.loads(ev["trust"]),
         "first_seen": r["first_seen"], "note": note, "reappeared": reappeared,
         "stipend": norm["stipend"], "ctc": norm["ctc"], "via": r["source"], "referrals": [], "readiness": readiness(norm, br),
+        "components": _components(br), "adjustments": br.get("adjustments", []),
     }
 
 

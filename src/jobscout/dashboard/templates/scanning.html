@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block body %}
+{% if st.running %}<meta http-equiv="refresh" content="2">
+<div class="card empty"><h2><span class="dot"></span>Checking your companies…</h2><p class="sub">This page refreshes by itself. It looks at each company politely, one at a time, so a big list can take a few minutes.</p></div>
+{% elif st.error %}<div class="card warn"><h2>The check stopped</h2><p>{{ st.error }}</p></div><a class="btn" href="{{ url_for('today') }}">Back to Today</a>
+{% elif st.summary %}<div class="card"><h2>Done</h2><p>{{ st.summary }}{% if st.offline %} (offline: made-up data only){% endif %}</p>
+{% if st.failures %}<p class="mut">These could not be read:</p><ul>{% for f in st.failures %}<li><b>{{ f.company }}</b>: {{ f.error }}{% if f.paused %} (paused for a few days){% endif %}</li>{% endfor %}</ul>{% endif %}</div>
+<a class="btn primary" href="{{ url_for('today') }}">See today's leads</a>
+{% else %}<div class="card empty"><h2>No check running</h2><p class="sub">Press <b>Scan now</b> at the top to check your companies.</p></div>{% endif %}
+{% endblock %}

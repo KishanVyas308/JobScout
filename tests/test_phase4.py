@@ -366,4 +366,4 @@ def test_dashboard_gaps_and_feedback_pages(tmp_path, capsys):
     assert "Two-week project" in g and "only if it is true" in g
     f = c.get("/feedback").get_data(as_text=True)
     assert "never changed automatically" in f and "Suggested filter edits" in f
-    assert 'href="/gaps"' in c.get("/").get_data(as_text=True)
+    assert 'href="/gaps"' in c.get("/more").get_data(as_text=True)

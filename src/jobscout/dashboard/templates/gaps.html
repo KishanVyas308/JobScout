@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% block body %}<h1>Skill gaps</h1>
-<p class="mut">Across {{ r.leads_considered }} good-fit open roles, weighted by score. Add a skill to your resume only if it is true.</p>
+<p class="sub">Across {{ r.leads_considered }} good-fit open roles, weighted by score. Add a skill to your resume only if it is true.</p>
 {% for x in r.gaps %}<div class="card"><b>{{ x.skill }}</b> <span class="mut">in {{ x.leads }} role(s) · e.g. {{ x.examples[:2]|join('; ') }}</span>
 {% if x.plan %}<p><b>Two-week project: {{ x.plan.title }}</b><br><span class="mut">{{ x.plan.note }}</span></p>
 <ul><li>Week 1: {{ x.plan.week1 }}</li><li>Week 2: {{ x.plan.week2 }}</li><li>Deliverable: {{ x.plan.deliverable }}</li><li>Say in interviews: {{ x.plan.interview_line }}</li></ul>

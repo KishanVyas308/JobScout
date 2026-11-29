@@ -1,0 +1,3 @@
+<div class="receipt">{% for c in d.components %}
+<div class="rrow"><b>{{ c.name }}</b><span class="bar"><i class="w{{ c.bucket }}"></i></span><em>{{ '%.1f'|format(c.points) }} / {{ c.weight }}</em><span class="why">{{ c.reason }}</span></div>
+{% endfor %}{% for a in d.adjustments %}<div class="rrow"><b>{{ a.label }}</b><span class="why">{{ a.reason }}</span><em>{{ '%+d'|format(a.points) }}</em></div>{% endfor %}</div>

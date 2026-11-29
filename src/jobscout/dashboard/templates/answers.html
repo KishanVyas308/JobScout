@@ -1,5 +1,5 @@
-{% extends "base.html" %}{% block body %}<h1>Answers bank</h1><p class="mut">Stored only in your local database. Copy from here into forms yourself.</p>
+{% extends "base.html" %}{% block body %}<h1>Saved answers</h1><p class="sub">Stored only on this computer. Copy from here into application forms yourself.</p>
 <form method="post" class="card"><input type="hidden" name="_token" value="{{ token }}">
 {% for k, v in data.items() %}<label for="{{ k }}">{{ k.replace('_', ' ') }}</label><input type="text" id="{{ k }}" name="{{ k }}" value="{{ v }}">{% endfor %}
-<label>Add another (name, then answer)</label><input type="text" name="_newkey" placeholder="name"><input type="text" name="_newval" placeholder="answer"><p><button class="primary">Save</button></p></form>
+<div class="grid2"><div><label for="nk">Add another: name</label><input type="text" id="nk" name="_newkey"></div><div><label for="nv">Answer</label><input type="text" id="nv" name="_newval"></div></div><p><button class="primary">Save</button></p></form>
 {% endblock %}

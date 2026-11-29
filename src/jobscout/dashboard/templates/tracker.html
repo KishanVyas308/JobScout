@@ -1,10 +1,11 @@
-{% extends "base.html" %}{% block body %}<h1>Tracker</h1>
-{% if rows %}<table><tr><th>Role</th><th>Status</th><th>Applied</th><th>Follow-up</th><th></th></tr>
+{% extends "base.html" %}{% block body %}
+<h1>Applied</h1><p class="sub">Everything you applied to or saved. <a href="{{ url_for('add') }}">Add one you applied to earlier.</a></p>
+{% if rows %}<div class="card"><table><tr><th>Role</th><th>Status</th><th>Applied</th><th>Follow up</th><th></th></tr>
 {% for r in rows %}<tr><td><a href="{{ url_for('lead', lid=r.id) }}">{{ r.title }}</a><br><span class="mut">{{ r.company }}{% if r.posting == 'closed' %} · posting closed{% endif %}</span></td>
-<td>{{ r.status }}</td><td>{{ (r.applied_at or '')[:10] }}</td><td>{% if r.followup_due %}<b class="warn">due</b>{% else %}{{ (r.followup_at or '')[:10] }}{% endif %}</td>
-<td><form class="inline" method="post" action="{{ url_for('status', lid=r.id) }}"><input type="hidden" name="_token" value="{{ token }}">
-<select name="to">{% for p in pipeline %}<option {% if p == r.status %}selected{% endif %}>{{ p }}</option>{% endfor %}</select><button>Move</button></form></td></tr>{% endfor %}</table>
-{% else %}<div class="card">Nothing tracked yet. Use “I applied” or “Save” on a lead.</div>{% endif %}
-{% for r in rows if r.followup_due %}<div class="card"><b>Draft follow-up for {{ r.title }}</b> <span class="mut">(copy it yourself; JobScout never sends)</span>
+<td>{{ r.status }}</td><td>{{ (r.applied_at or '')[:10] }}</td><td>{% if r.followup_due %}<b class="warn">due now</b>{% else %}{{ (r.followup_at or '')[:10] }}{% endif %}</td>
+<td><form class="actions" method="post" action="{{ url_for('status', lid=r.id) }}"><input type="hidden" name="_token" value="{{ token }}">
+<select name="to" aria-label="Move to">{% for p in pipeline %}<option {% if p == r.status %}selected{% endif %}>{{ p }}</option>{% endfor %}</select><button class="small">Move</button></form></td></tr>{% endfor %}</table></div>
+{% else %}<div class="card empty"><h2>Nothing here yet</h2><p class="sub">Press <b>I applied</b> on a lead, or record one you applied to before.</p><a class="btn primary" href="{{ url_for('add') }}">Add an earlier application</a></div>{% endif %}
+{% for r in rows if r.followup_due %}<div class="card"><h2>Follow-up for {{ r.title }}</h2><p class="mut">A draft to copy. Nothing is ever sent for you.</p>
 <p>Hello, I applied for the {{ r.title }} role on {{ r.applied_at[:10] }} and wanted to check on the status. Happy to share anything else you need. Thank you.</p></div>{% endfor %}
 {% endblock %}

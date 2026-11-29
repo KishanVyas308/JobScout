@@ -1,9 +1,10 @@
 {% extends "base.html" %}{% block body %}
-<h1>{{ d.title }}</h1><p>{{ d.company }} · status {{ d.status }} · score {{ d.score }}</p>
-{% if not d.passed_filters %}<div class="card warn">Filtered out: {{ d.exclusions|join('; ') }}</div>{% endif %}
-<div class="card"><b>Why this score</b><ul>{% for w in d.why %}<li>{{ w }}</li>{% endfor %}</ul>
-{% if d.matched_skills %}<p>Matched: {{ d.matched_skills|join(', ') }}</p>{% endif %}{% if d.gaps %}<p>Gaps: {{ d.gaps|join(', ') }}</p>{% endif %}</div>
-{% if d.trust %}<div class="card"><b>Signs to check</b> <span class="mut">(not a verdict)</span><ul>{% for t in d.trust %}<li>{{ t.label }} — <i>{{ t.evidence }}</i></li>{% endfor %}</ul></div>{% endif %}
-<div class="card"><b>History</b><ul>{% for e in d.events %}<li>{{ e.at[:10] }} {{ e.event }} {{ e.detail }}</li>{% endfor %}</ul></div>
-{% if d.url|safe_url %}<p><a href="{{ d.url|safe_url }}" rel="noopener noreferrer" target="_blank">Open posting ↗</a></p>{% endif %}
+<h1>{{ d.title }}</h1><p class="sub">{{ d.company }} · {{ d.status }}{% if d.score is defined %} · score {{ d.score }} of 100{% endif %}</p>
+{% if not d.passed_filters %}<div class="card warn"><b>Filtered out:</b> {{ d.exclusions|join('; ') }}</div>{% endif %}
+<div class="card"><h2>Why this score</h2>{% include "_bars.html" %}
+{% if d.matched_skills %}<p>Matched: {{ d.matched_skills|join(', ') }}</p>{% endif %}{% if d.gaps %}<p>Gaps: {{ d.gaps|join(', ') }}</p>{% endif %}
+{% if d.readiness is not none %}<p class="mut">You already have {{ d.readiness }}% of the listed skills.</p>{% endif %}</div>
+{% if d.trust %}<div class="card"><h2>Signs to check <span class="mut">(not a verdict)</span></h2>{% for t in d.trust %}<div class="flag">{{ t.label }}. <i>{{ t.evidence }}</i></div>{% endfor %}</div>{% endif %}
+<div class="card"><h2>History</h2><ul>{% for e in d.events %}<li>{{ e.at[:10] }}: {{ e.event }} {{ e.detail }}</li>{% endfor %}</ul></div>
+{% if d.url|safe_url %}<p><a class="btn" href="{{ d.url|safe_url }}" rel="noopener noreferrer" target="_blank">Open posting</a></p>{% endif %}
 {% endblock %}

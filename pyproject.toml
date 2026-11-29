@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "jobscout-india"
-version = "0.5.0"
+version = "0.6.0"
 description = "Local-first, zero-account job-lead finder for software freshers in India"
 readme = "README.md"
 license = { text = "MIT" }

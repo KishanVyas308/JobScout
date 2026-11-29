@@ -1,5 +1,8 @@
-<form class="inline" method="post" action="{{ url_for('act', lid=d.id) }}"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="applied"><button class="primary">I applied</button></form>
-<form class="inline" method="post" action="{{ url_for('act', lid=d.id) }}"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="saved"><button>Save</button></form>
-<form class="inline" method="post" action="{{ url_for('act', lid=d.id) }}"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="snooze"><input type="hidden" name="days" value="7"><button>Snooze 7d</button></form>
-<form class="inline" method="post" action="{{ url_for('act', lid=d.id) }}"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="skip">
-<select name="reason">{% for r in reasons %}<option>{{ r }}</option>{% endfor %}</select><button>Skip</button></form>
+<div class="actions">
+<form method="post" action="{{ url_for('act', lid=d.id) }}"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="applied"><button class="primary small">I applied</button></form>
+<form method="post" action="{{ url_for('act', lid=d.id) }}"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="saved"><button class="small">Save</button></form>
+<form method="post" action="{{ url_for('act', lid=d.id) }}"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="snooze"><input type="hidden" name="days" value="7"><button class="small quiet">Later</button></form>
+<form method="post" action="{{ url_for('act', lid=d.id) }}"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="skip">
+<select name="reason" aria-label="Why not?">{% for k, v in skip_labels.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select><button class="small quiet">Not for me</button></form>
+{% if d.url|safe_url %}<a class="btn small quiet" href="{{ d.url|safe_url }}" rel="noopener noreferrer" target="_blank">Open posting</a>{% endif %}
+</div>

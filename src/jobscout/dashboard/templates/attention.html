@@ -1,3 +1,3 @@
-{% extends "base.html" %}{% block body %}<h1>Needs attention</h1>
-{% for r in rows %}<div class="card"><b>{{ r.company }}</b> — {{ r.failures }} failure(s){% if r.paused %}, paused until {{ r.paused_until[:10] }}{% endif %}<div class="mut">{{ r.last_error }}</div></div>{% else %}<div class="card">Everything is healthy.</div>{% endfor %}
+{% extends "base.html" %}{% block body %}<h1>Needs attention</h1><p class="sub">Pages that keep failing are paused for a few days so nobody is hammered.</p>
+{% for r in rows %}<div class="card"><b>{{ r.company }}</b>: {{ r.failures }} failure(s){% if r.paused %}, paused until {{ r.paused_until[:10] }}{% endif %}<div class="mut">{{ r.last_error }}</div></div>{% else %}<div class="card">Everything is healthy.</div>{% endfor %}
 {% endblock %}

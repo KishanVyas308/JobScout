@@ -241,11 +241,14 @@ def test_dashboard_escapes_html_and_blocks_javascript_urls(dash):
     assert 'href="javascript:' not in c.get("/").get_data(as_text=True)
 
 
-def test_dashboard_without_profile_is_friendly(tmp_path):
+def test_dashboard_without_profile_sends_you_to_setup(tmp_path):
     app = create_app(tmp_path / "empty")
     app.testing = False
-    r = app.test_client().get("/")
-    assert r.status_code == 200 and "jobscout init" in r.get_data(as_text=True)
+    c = app.test_client()
+    r = c.get("/")
+    assert r.status_code == 302 and r.headers["Location"].endswith("/setup")
+    body = c.get("/setup").get_data(as_text=True)
+    assert "set you up" in body and "Try with demo data" in body
 
 
 def test_serve_refuses_non_local_host(tmp_path, capsys):

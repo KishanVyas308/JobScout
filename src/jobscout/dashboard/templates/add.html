@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block body %}
+<h1>Add</h1><p class="sub">Three ways to teach it about jobs. Nothing here applies or sends anything.</p>
+<div class="card"><h2>A company to watch</h2><p class="mut">Paste a link to its careers page or job board (Greenhouse, Lever and Ashby boards are recognised on their own). Only add pages whose rules allow automated reading; robots.txt is always checked.</p>
+<form method="post" action="{{ url_for('add_company') }}"><input type="hidden" name="_token" value="{{ token }}">
+<label for="url">Link</label><input type="text" id="url" name="url" placeholder="https://company.com/careers" required>
+<div class="grid2"><div><label for="cname">Company name <small>optional, guessed from the link</small></label><input type="text" id="cname" name="name"></div>
+<div><label for="ccity">City <small>used when a posting does not say</small></label><input type="text" id="ccity" name="city" placeholder="Ahmedabad"></div></div>
+<p><button class="primary">Add company</button></p></form></div>
+<div class="card"><h2>A job post you received</h2><p class="mut">From WhatsApp, Telegram, a placement cell or an email. It becomes a scored lead right away.</p><a class="btn" href="{{ url_for('paste') }}">Paste a job post</a></div>
+<div class="card"><h2>A job you already applied to</h2><p class="mut">So it is never suggested again, and you get a follow-up reminder.</p>
+<form method="post" action="{{ url_for('add_past') }}"><input type="hidden" name="_token" value="{{ token }}">
+<div class="grid3"><div><label for="pc">Company</label><input type="text" id="pc" name="company" required></div>
+<div><label for="pr">Role</label><input type="text" id="pr" name="role" placeholder="Python Developer" required></div>
+<div><label for="pd">Applied on</label><input type="date" id="pd" name="date" value="{{ today }}" max="{{ today }}"></div></div>
+<p><button class="primary">Record it</button></p></form></div>
+{% endblock %}

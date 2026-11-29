@@ -1,10 +1,10 @@
 {% extends "base.html" %}{% block body %}<h1>Companies <span class="mut">({{ rows|length }})</span></h1>
-<form method="post" class="card"><input type="hidden" name="_token" value="{{ token }}"><b>Add a company</b>
-<label>Name</label><input type="text" name="name" required><label>Careers URL (only if allowed to be read automatically)</label><input type="text" name="careers_url">
-<label>ATS</label><select name="ats"><option value="">(none yet)</option>{% for a in adapters %}<option>{{ a }}</option>{% endfor %}</select>
-<label>ATS board name</label><input type="text" name="ats_token"><label>City</label><input type="text" name="city">
-<label>Type</label><select name="type"><option>unknown</option><option>product</option><option>startup</option><option>gcc</option><option>mnc</option><option>service</option><option>local_software_house</option></select>
-<label>Priority</label><select name="priority"><option>normal</option><option>watch</option><option>quiet</option></select><p><button class="primary">Save</button></p></form>
-<table><tr><th>Name</th><th>Source</th><th>City</th><th>Priority</th><th>Added via</th><th>Fails</th></tr>
-{% for r in rows %}<tr><td>{{ r.name }}</td><td>{{ r.ats or '—' }} {{ r.ats_token }}</td><td>{{ r.city }}</td><td>{{ r.priority }}</td><td>{{ r.added_via }}</td><td>{{ r.fail_count }}</td></tr>{% endfor %}</table>
+<p class="sub">Everything you are watching. The easiest way to add one is <a href="{{ url_for('add') }}">pasting a link</a>.</p>
+<div class="card"><table><tr><th>Name</th><th>Reads from</th><th>City</th><th>Checks</th><th>Problems</th></tr>
+{% for r in rows %}<tr><td>{{ r.name }}</td><td>{% if r.ats == 'careers' %}careers page{% elif r.ats %}{{ r.ats }} board{% else %}<span class="mut">nothing yet</span>{% endif %}</td><td>{{ r.city }}</td><td>{{ r.priority }}</td><td>{{ r.fail_count or '' }}</td></tr>{% endfor %}</table></div>
+<details class="card"><summary>Add with all the fields</summary><form method="post"><input type="hidden" name="_token" value="{{ token }}">
+<div class="grid2"><div><label for="n">Name</label><input type="text" id="n" name="name" required></div><div><label for="cu">Careers URL</label><input type="text" id="cu" name="careers_url"></div>
+<div><label for="a">Source</label><select id="a" name="ats"><option value="">(none yet)</option>{% for a in adapters %}<option>{{ a }}</option>{% endfor %}</select></div><div><label for="t">Board name</label><input type="text" id="t" name="ats_token"></div>
+<div><label for="c">City</label><input type="text" id="c" name="city"></div><div><label for="ty">Type</label><select id="ty" name="type"><option>unknown</option><option>product</option><option>startup</option><option>gcc</option><option>mnc</option><option>service</option><option>local_software_house</option></select></div>
+<div><label for="pr">Check how often</label><select id="pr" name="priority"><option>normal</option><option>watch</option><option>quiet</option></select></div></div><p><button class="primary">Save</button></p></form></details>
 {% endblock %}

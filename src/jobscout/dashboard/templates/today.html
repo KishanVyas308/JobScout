@@ -1,18 +1,48 @@
 {% extends "base.html" %}{% block body %}
-<h1>Today <span class="mut">({{ items|length }})</span></h1>
-{% if run %}<p class="mut">Last scan: {{ run }}</p>{% endif %}
-{% for d in items %}{% set d = d %}
-<div class="card"><span class="score">{{ d.score }}</span>
-<b><a href="{{ url_for('lead', lid=d.id) }}">{{ d.title }}</a></b> — {{ d.company }}
-<div class="mut">{{ d.cities|join(', ') or 'location not stated' }} · {{ d.company_type }}{% if d.kind == 'lead' %} · <span class="tag">lead</span>{% endif %}{% if d.reappeared %} · shown before, one reminder{% endif %}</div>
-{% if d.note %}<p class="warn">{{ d.note }}</p>{% endif %}
-<ul>{% for w in d.why[:4] %}<li>{{ w }}</li>{% endfor %}</ul>
-{% if d.referrals %}<div class="mut">You know {{ d.referrals|length }} {{ 'person' if d.referrals|length == 1 else 'people' }} here: {% for r in d.referrals %}{{ r.name }} ({{ r.position }}){% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}
-{% if d.via and d.via in ('remotive','remoteok') %}<div class="mut">via {{ 'Remotive' if d.via == 'remotive' else 'RemoteOK' }}</div>{% endif %}
-{% if d.gaps %}<div class="mut">Gaps: {{ d.gaps|join(', ') }}</div>{% endif %}
-{% for w in d.warnings %}<div class="warn">Heads-up: {{ w }}</div>{% endfor %}
-{% for t in d.trust %}<div class="warn">Sign to check: {{ t.label }} — <i>{{ t.evidence }}</i></div>{% endfor %}
-<p>{% if d.url|safe_url %}<a href="{{ d.url|safe_url }}" rel="noopener noreferrer" target="_blank">Open posting ↗</a>{% endif %}</p>
-{% include "_lead_actions.html" %}</div>
-{% else %}<div class="card">Nothing new that matches. Run <code>jobscout scan</code>, paste a lead, or check <a href="{{ url_for('excluded') }}">what was filtered out</a>.</div>{% endfor %}
+{% if items %}
+<h1>{{ items|length }} to look at</h1>
+<p class="sub">New roles that match you, best first. {% if run %}Last check on {{ run.finished[:10] }}: {{ run.new_count }} new role{{ '' if run.new_count == 1 else 's' }} from {{ run.checked }} {{ 'company' if run.checked == 1 else 'companies' }}{% if run.failed %}, {{ run.failed }} could not be read{% endif %}.{% endif %}{% if removed %} <a href="{{ url_for('excluded') }}">{{ removed }} others were filtered out</a>, with the reason for each.{% endif %}</p>
+{% for d in items %}
+<article class="lead">
+  <div class="score" aria-label="Score {{ d.score }} out of 100"><span>{{ d.score }}<small>of 100</small></span></div>
+  <div>
+    <h3><a href="{{ url_for('lead', lid=d.id) }}">{{ d.title }}</a></h3>
+    <p class="where">{{ d.company }}{% if d.cities %} · {{ d.cities|join(', ') }}{% endif %}</p>
+    <div class="chips">
+      {% if d.kind == 'lead' %}<span class="chip">Lead, not a posting</span>{% endif %}
+      {% if d.company_type != 'unknown' %}<span class="chip">{{ d.company_type|replace('_',' ') }}</span>{% endif %}
+      {% if d.stipend %}<span class="chip">{{ d.stipend.monthly_max|rupees }} a month</span>{% endif %}
+      {% if d.ctc %}<span class="chip">up to {{ d.ctc.annual_max|rupees }} a year</span>{% endif %}
+      {% if d.readiness is not none %}<span class="chip {% if d.readiness >= 70 %}good{% endif %}">you have {{ d.readiness }}% of the skills</span>{% endif %}
+      {% if d.via in ('remotive','remoteok') %}<span class="chip">via {{ 'Remotive' if d.via == 'remotive' else 'RemoteOK' }}</span>{% endif %}
+      {% if d.reappeared %}<span class="chip">one reminder</span>{% endif %}
+    </div>
+    {% if d.note %}<div class="flag">{{ d.note }}</div>{% endif %}
+    {% for t in d.trust %}<div class="flag"><b>Sign to check:</b> {{ t.label }}. <i>{{ t.evidence }}</i></div>{% endfor %}
+    {% for w in d.warnings %}<div class="flag">Heads-up: {{ w }}</div>{% endfor %}
+    {% if d.referrals %}<p class="mut">You know {{ d.referrals|length }} {{ 'person' if d.referrals|length == 1 else 'people' }} here: {% for r in d.referrals %}{{ r.name }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+    <details><summary>Why this score</summary>{% include "_bars.html" %}
+    {% if d.gaps %}<p class="mut">Skills you lack for this one: {{ d.gaps|join(', ') }}.</p>{% endif %}</details>
+  </div>
+  {% include "_lead_actions.html" %}
+</article>
+{% endfor %}
+{% else %}
+<div class="card empty">
+{% if n_companies == 0 %}
+  <h2>Let's find you some leads</h2>
+  <p class="sub">Add a company you would like to work at, by pasting a link to its careers page or job board. Or look around first with made-up data.</p>
+  <div class="btns"><a class="btn primary" href="{{ url_for('add') }}">Add a company</a>
+  <form method="post" action="{{ url_for('demo') }}"><input type="hidden" name="_token" value="{{ token }}"><button>Try with demo data</button></form></div>
+{% elif not run %}
+  <h2>Ready for the first check</h2>
+  <p class="sub">{{ n_companies }} {{ 'company is' if n_companies == 1 else 'companies are' }} on your list. Press the button and it will look at their pages, politely.</p>
+  <div class="btns"><form method="post" action="{{ url_for('scan') }}"><input type="hidden" name="_token" value="{{ token }}"><button class="primary">Scan now</button></form></div>
+{% else %}
+  <h2>Nothing new that fits</h2>
+  <p class="sub">Last check on {{ run.finished[:10] }}: {{ run.new_count }} new role{{ '' if run.new_count == 1 else 's' }} from {{ run.checked }} {{ 'company' if run.checked == 1 else 'companies' }}. {% if removed %}{{ removed }} roles were filtered out by your settings.{% endif %}</p>
+  <div class="btns">{% if removed %}<a class="btn" href="{{ url_for('excluded') }}">See what was filtered out</a>{% endif %}<a class="btn" href="{{ url_for('add') }}">Add more companies</a><a class="btn quiet" href="{{ url_for('paste') }}">Paste a job post</a></div>
+{% endif %}
+</div>
+{% endif %}
 {% endblock %}

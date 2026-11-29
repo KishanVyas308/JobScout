@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% block body %}
+<h1>{% if editing %}Your settings{% else %}Let's set you up{% endif %}</h1>
+<p class="sub">{% if editing %}Change anything and save. Scores update straight away.{% else %}About three minutes. Everything stays on this computer.{% endif %}</p>
+{% if not editing %}<div class="card"><b>Just looking?</b> <span class="mut">Try it with made-up data first. Nothing is fetched from the internet.</span>
+<form method="post" action="{{ url_for('demo') }}"><input type="hidden" name="_token" value="{{ token }}"><p><button>Try with demo data</button></p></form></div>{% endif %}
+<form method="post" action="{{ url_for('settings' if editing else 'setup') }}"><input type="hidden" name="_token" value="{{ token }}">
+<div class="card"><fieldset><legend>Where are you in your career?</legend>
+<div class="picks"><label><input type="radio" name="mode" value="fresher" {% if p.mode == 'fresher' %}checked{% endif %}> Fresher (0 to 6 months)</label>
+<label><input type="radio" name="mode" value="switcher" {% if p.mode == 'switcher' %}checked{% endif %}> Changing companies</label></div></fieldset></div>
+
+<div class="card"><h2>Education</h2><div class="grid3">
+<div><label for="degree">Degree</label><select id="degree" name="degree">{% for d in degrees %}<option {% if p.education.degree == d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>
+<div><label for="gy">Graduation year</label><input type="number" id="gy" name="graduation_year" min="2000" max="2035" value="{{ p.education.graduation_year or '' }}"></div>
+<div><label for="cg">CGPA <small>out of 10</small></label><input type="text" id="cg" name="cgpa" inputmode="decimal" value="{{ p.education.cgpa or '' }}"></div></div>
+<div class="grid3"><div><label for="st">Stream</label><input type="text" id="st" name="stream" placeholder="Computer Engineering" value="{{ p.education.stream }}"></div>
+<div><label for="bl">Active backlogs</label><input type="number" id="bl" name="backlogs" min="0" value="{{ p.education.backlogs or 0 }}"></div>
+<div><label for="im">Internship months</label><input type="number" id="im" name="internship_months" min="0" value="{{ p.experience.internship_months or 0 }}"></div></div></div>
+
+<div class="card"><h2>Skills</h2>
+<label for="sk">What you know <small>Separate with commas. Add :project if you built something with it, :learning if you are still learning it. Example: Python:project, Django:project, SQL, React:learning</small></label>
+<textarea id="sk" name="skills">{{ skills_text }}</textarea>
+<label for="gi">Skills you want to grow into <small>optional</small></label><input type="text" id="gi" name="grow_into" value="{{ p.grow_into|join(', ') }}" placeholder="Docker, AWS">
+<label>Kinds of role you want</label><div class="picks">{% for f in families %}<label><input type="checkbox" name="role_families" value="{{ f }}" {% if f in p.targets.role_families %}checked{% endif %}> {{ f|replace('_',' ') }}</label>{% endfor %}</div></div>
+
+<div class="card"><h2>Where</h2><datalist id="cities">{% for c in cities %}<option value="{{ c }}">{% endfor %}</datalist>
+<div class="grid2"><div><label for="hc">Home city</label><input type="text" id="hc" name="home_city" list="cities" value="{{ p.location.home_city }}" placeholder="Ahmedabad" required></div>
+<div><label for="ac">Other cities you would accept <small>commas</small></label><input type="text" id="ac" name="accepted_cities" value="{{ p.location.accepted_cities|join(', ') }}" placeholder="Gandhinagar, Vadodara"></div></div>
+<div class="checkline"><input type="checkbox" id="hubs" name="include_hubs" {% if p.location.include_hubs %}checked{% endif %}><label for="hubs">Also show big cities (Bengaluru, Pune, Hyderabad…), ranked lower</label></div>
+<div class="checkline"><input type="checkbox" id="rel" name="relocate" {% if p.relocation.willing %}checked{% endif %}><label for="rel">I am willing to relocate</label></div>
+<div class="checkline"><input type="checkbox" id="rem" name="remote_opt_in" {% if p.remote.opt_in %}checked{% endif %}><label for="rem">Show fully remote roles <small>off by default: many remote fresher offers are fake</small></label></div></div>
+
+<div class="card"><h2>Pay and terms</h2><div class="grid3">
+<div><label for="ms">Lowest stipend per month <small>₹, blank = no limit</small></label><input type="text" id="ms" name="min_stipend_monthly" inputmode="numeric" value="{{ p.pay.min_stipend_monthly or '' }}"></div>
+<div><label for="mc">Lowest salary per year <small>₹, blank = no limit</small></label><input type="text" id="mc" name="min_ctc_annual" inputmode="numeric" value="{{ p.pay.min_ctc_annual or '' }}"></div>
+<div><label for="bm">Longest bond you accept <small>months, 0 = none</small></label><input type="number" id="bm" name="bond_months" min="0" value="{{ p.bond.max_months or 0 }}"></div></div>
+<div class="checkline"><input type="checkbox" id="lop" name="learning_over_pay" {% if p.pay.learning_over_pay %}checked{% endif %}><label for="lop">Learning matters more to me than pay right now</label></div>
+<label>Company types you prefer</label><div class="picks">{% for t in types %}<label><input type="checkbox" name="company_types" value="{{ t }}" {% if t in p.company_types %}checked{% endif %}> {{ t|replace('_',' ') }}</label>{% endfor %}</div>
+<label>Hide roles with</label><div class="picks">{% for b in breakers %}<label><input type="checkbox" name="deal_breakers" value="{{ b }}" {% if b in p.deal_breakers %}checked{% endif %}> {{ b|replace('_',' ') }}</label>{% endfor %}</div>
+<label for="bk">Companies to never show <small>commas</small></label><input type="text" id="bk" name="blocklist" value="{{ p.blocklist|join(', ') }}"></div>
+
+<details class="card" {% if p.mode == 'switcher' %}open{% endif %}><summary>Changing companies? A few more details</summary>
+<div class="grid3"><div><label for="ye">Years of experience</label><input type="text" id="ye" name="years_experience" inputmode="decimal" value="{{ p.switcher.years_experience or '' }}"></div>
+<div><label for="lv">Your level <small>roles below it are hidden</small></label><select id="lv" name="level">{% for l in ['junior','mid','senior','lead'] %}<option {% if p.switcher.level == l %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+<div><label for="ec">Salary you expect per year <small>₹</small></label><input type="text" id="ec" name="expected_ctc_annual" inputmode="numeric" value="{{ p.switcher.expected_ctc_annual or '' }}"></div></div>
+<div class="grid3"><div><label for="nd">Notice period <small>days</small></label><input type="number" id="nd" name="notice_days" min="0" value="{{ p.switcher.notice_days }}"></div>
+<div><label for="ce">Current employer <small>never shown to you</small></label><input type="text" id="ce" name="current_employer" value="{{ p.switcher.current_employer }}"></div>
+<div><label for="eb">Also block <small>its clients, anyone to avoid</small></label><input type="text" id="eb" name="employer_blocklist" value="{{ p.switcher.employer_blocklist|join(', ') }}"></div></div>
+<label for="sd">Skill depth <small>1 to 5, like Python:4, AWS:2</small></label><input type="text" id="sd" name="skills_depth" value="{{ depth_text }}">
+<div class="checkline"><input type="checkbox" id="bo" name="buyout_possible" {% if p.switcher.buyout_possible %}checked{% endif %}><label for="bo">My employer could accept a notice buyout</label></div>
+<div class="checkline"><input type="checkbox" id="dc" name="discreet" {% if p.switcher.discreet %}checked{% endif %}><label for="dc">Discreet mode: no report files, neutral page title</label></div></details>
+
+<p><button class="primary">{% if editing %}Save changes{% else %}Save and continue{% endif %}</button></p></form>
+{% endblock %}
