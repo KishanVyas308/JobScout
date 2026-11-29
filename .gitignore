@@ -21,3 +21,4 @@ dist/
 # a private reference export must never enter this repo
 *goodfirms*
 .claude/settings.local.json
+.impeccable/hook.cache.json

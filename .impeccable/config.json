@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "fixtures/inputs/careers/testimonials_only.html"
+        ],
+        "createdAt": "2026-11-29T16:49:32.280Z",
+        "reason": "Claude: parser test fixture (synthetic HTML reproducing a careers-page text layout for the extractor tests); never rendered for users, so type hierarchy is irrelevant"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "fixtures/inputs/careers/cards_repeated_bullets.html"
+        ],
+        "createdAt": "2026-11-29T16:49:32.294Z",
+        "reason": "Claude: parser test fixture (synthetic HTML reproducing a careers-page text layout for the extractor tests); never rendered for users, so type hierarchy is irrelevant"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "fixtures/inputs/careers/cards_with_meta.html"
+        ],
+        "createdAt": "2026-11-29T16:49:32.307Z",
+        "reason": "Claude: parser test fixture (synthetic HTML reproducing a careers-page text layout for the extractor tests); never rendered for users, so type hierarchy is irrelevant"
+      }
+    ]
+  }
+}
