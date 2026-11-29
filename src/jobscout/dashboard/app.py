@@ -17,7 +17,7 @@ from urllib.parse import urlparse
 import yaml
 from flask import Flask, Response, abort, flash, g, redirect, render_template, request, url_for
 
-from .. import auth, paste as paste_mod, profile_import, service
+from .. import auth, paste as paste_mod, profile_import, service, updater
 from ..config import load_config, utcnow
 from ..db import connect
 from ..layers import l0_profile, l9_action
@@ -28,7 +28,7 @@ LOOPBACK = {"127.0.0.1", "localhost", "[::1]", "::1"}
 OPEN_WITHOUT_PROFILE = {"setup", "demo", "static", "import_json", "profile_prompt"}
 
 
-def create_app(home: Path, now_fn=None, allowed_hosts: tuple[str, ...] = ()) -> Flask:
+def create_app(home: Path, now_fn=None, allowed_hosts: tuple[str, ...] = (), update_fetcher=None) -> Flask:
     Path(home).mkdir(parents=True, exist_ok=True)
     app = Flask(__name__)
     app.secret_key = secrets.token_bytes(32)
@@ -105,7 +105,14 @@ def create_app(home: Path, now_fn=None, allowed_hosts: tuple[str, ...] = ()) -> 
                 discreet = bool(p["mode"] == "switcher" and p["switcher"].get("discreet"))
             except Exception:
                 pass
-        return {"token": token, "brand": "Notes" if discreet else "JobScout", "discreet": discreet,
+        banner = None
+        try:
+            st = updater.status(g.conn)
+            if st["mode"] != "off" and st["newer"]:
+                banner = {"latest": st["latest"]["tag"], "current": st["current"], "url": st["latest"].get("url", "")}
+        except Exception:
+            pass
+        return {"update_banner": banner, "token": token, "brand": "Notes" if discreet else "JobScout", "discreet": discreet,
                 "scanning": scans.state["running"], "skip_labels": service.SKIP_LABELS, "has_profile": profile_path.exists()}
 
     def back():
@@ -276,6 +283,43 @@ def create_app(home: Path, now_fn=None, allowed_hosts: tuple[str, ...] = ()) -> 
         return redirect(url_for("today"))
 
     # ------------------------------------------------------------------ the rest
+    # ------------------------------------------------------------------ Updates (opt-in)
+    @app.get("/updates")
+    def updates():
+        st = updater.status(g.conn)
+        return render_template("updates.html", st=st, can_rollback=bool(updater.get_meta(g.conn, "update_previous")))
+
+    @app.post("/updates/mode")
+    def updates_mode():
+        mode = request.form.get("mode", "off")
+        if mode not in updater.MODES:
+            abort(400, "unknown mode")
+        if mode == "auto" and not request.form.get("confirm_auto"):
+            flash("To turn on automatic updates, tick the box that says you understand what it does.")
+            return redirect(url_for("updates"))
+        updater.set_mode(g.conn, mode)
+        flash({"off": "Updates are off. Nothing will contact GitHub on its own.",
+               "notify": "Update notices are on. Checked at most once a day when the app starts.",
+               "auto": "Automatic updates are on, with the safety rules listed on this page."}[mode])
+        return redirect(url_for("updates"))
+
+    @app.post("/updates/check")
+    def updates_check():
+        st = updater.check(g.conn, home, g.now, force=True, fetcher=update_fetcher)
+        flash(st["error"] or (f"{st['latest']['tag']} is available." if st["newer"] else "You are up to date."))
+        return redirect(url_for("updates"))
+
+    @app.post("/updates/apply")
+    def updates_apply():
+        r = updater.update_now(g.conn, g.now)
+        flash(r["message"])
+        return redirect(url_for("updates"))
+
+    @app.post("/updates/rollback")
+    def updates_rollback():
+        flash(updater.rollback(g.conn)["message"])
+        return redirect(url_for("updates"))
+
     @app.get("/more")
     def more():
         return render_template("more.html")

@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block body %}
+<h1>Updates</h1>
+<p class="sub">You have version <b>{{ st.current }}</b>. {% if st.latest %}The latest release is <b>{{ st.latest.tag }}</b>{% if st.newer %}, which is newer{% else %}, so you are up to date{% endif %}.{% endif %} {% if st.last_check %}Last checked {{ st.last_check[:16].replace('T', ' ') }} UTC.{% endif %}</p>
+{% if st.error %}<div class="problems" role="alert">The last check failed: {{ st.error }}</div>{% endif %}
+
+{% if st.newer %}<div class="card smart"><h2>{{ st.latest.tag }} is available</h2>
+{% if st.latest.notes %}<p class="mut">{{ st.latest.notes[:600] }}</p>{% endif %}
+{% if st.install == 'git' %}<form method="post" action="{{ url_for('updates_apply') }}"><input type="hidden" name="_token" value="{{ token }}"><button class="primary">Update now</button> <a class="btn quiet" href="{{ st.latest.url }}" rel="noopener noreferrer" target="_blank">What's new</a></form>
+<p class="mut">This fast-forwards your copy to that tagged release. Your profile and data are not touched. Afterwards, restart the app.</p>
+{% else %}<p>This copy was not installed from a git clone, so it cannot update itself. Reinstall the new version: <code>pip install --upgrade git+https://github.com/KishanVyas308/JobScout</code></p>{% endif %}</div>{% endif %}
+{% if st.applied %}<div class="notes">Updated {{ st.applied.from }} to {{ st.applied.to }} on {{ st.applied.at[:10] }}.{% if st.applied.needs_pip %} <b>Run <code>pip install -e .</code> once in the terminal, then restart.</b>{% endif %}</div>{% endif %}
+
+<div class="card"><h2>Check for updates</h2>
+<p class="mut">Contacts GitHub's public release page (no account, no key). It tells GitHub that this computer asked, which is why updates are off by default.</p>
+<form method="post" action="{{ url_for('updates_check') }}"><input type="hidden" name="_token" value="{{ token }}"><button>Check now</button></form></div>
+
+<div class="card"><h2>How should updates work?</h2>
+<form method="post" action="{{ url_for('updates_mode') }}"><input type="hidden" name="_token" value="{{ token }}">
+<div class="picks">
+<label><input type="radio" name="mode" value="off" {% if st.mode == 'off' %}checked{% endif %}> Off (default)</label>
+<label><input type="radio" name="mode" value="notify" {% if st.mode == 'notify' %}checked{% endif %}> Tell me</label>
+<label><input type="radio" name="mode" value="auto" {% if st.mode == 'auto' %}checked{% endif %}> Update by itself when safe</label></div>
+<ul class="mut">
+<li><b>Off:</b> never contacts GitHub about updates. You update with <code>git pull</code>, or the Check now button.</li>
+<li><b>Tell me:</b> checks at most once a day when the app starts and shows a banner. You press Update.</li>
+<li><b>Update by itself when safe:</b> also applies a release automatically, but only if all of these hold: a clean clone of the official repository on the main branch, a tagged release that fast-forwards your copy, public for at least a day, and no dependency changes. Otherwise it just tells you.</li></ul>
+<div class="checkline"><input type="checkbox" id="ca" name="confirm_auto"><label for="ca">I understand that "by itself" means code from the official repository runs on this computer without asking me each time. (Releases are not cryptographically signed yet.)</label></div>
+<p><button class="primary">Save</button></p></form></div>
+{% if can_rollback %}<div class="card"><h2>Go back</h2><p class="mut">Return to the version before the last update. Only possible if nothing has changed in your copy since.</p>
+<form method="post" action="{{ url_for('updates_rollback') }}"><input type="hidden" name="_token" value="{{ token }}"><button class="quiet">Go back one version</button></form></div>{% endif %}
+{% endblock %}

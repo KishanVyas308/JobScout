@@ -6,7 +6,7 @@
 <a href="{{ url_for('today') }}" {% if request.endpoint in ('today','lead') %}class="on" aria-current="page"{% endif %}>Today</a>
 <a href="{{ url_for('tracker') }}" {% if request.endpoint == 'tracker' %}class="on" aria-current="page"{% endif %}>Applied</a>
 <a href="{{ url_for('add') }}" {% if request.endpoint in ('add','paste') %}class="on" aria-current="page"{% endif %}>Add</a>
-<a href="{{ url_for('more') }}" {% if request.endpoint in ('more','gaps','feedback','excluded','answers','companies','attention','settings') %}class="on" aria-current="page"{% endif %}>More</a>
+<a href="{{ url_for('more') }}" {% if request.endpoint in ('more','gaps','feedback','excluded','answers','companies','attention','settings','updates') %}class="on" aria-current="page"{% endif %}>More</a>
 </nav>
 {% if scanning %}<a class="busy" href="{{ url_for('scanning') }}">Checking companies…</a>
 {% else %}<form class="scanform" method="post" action="{{ url_for('scan') }}"><input type="hidden" name="_token" value="{{ token }}"><button class="primary small">Scan now</button></form>{% endif %}
@@ -14,6 +14,7 @@
 </div></header>
 <main><div class="wrap">
 {% with m = get_flashed_messages() %}{% for x in m %}<div class="flash" role="status">{{ x }}</div>{% endfor %}{% endwith %}
+{% if update_banner %}<div class="update" role="status"><b>{{ brand }} {{ update_banner.latest }} is available</b> (you have {{ update_banner.current }}). <a href="{{ url_for('updates') }}">See details and update</a></div>{% endif %}
 {% block body %}{% endblock %}
 </div></main>
 {% if not discreet %}<footer class="footer"><div class="wrap">Runs on this computer only. It finds leads; it never applies or messages anyone for you. Check every posting yourself.</div></footer>{% endif %}

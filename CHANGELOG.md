@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+- **Opt-in updates.** Off by default: JobScout never contacts GitHub about updates on its own. Turn them on in **More, then Updates** (or `jobscout update --mode notify|auto`):
+  - **Tell me:** at most one check a day when the app starts, a banner, and an **Update now** button.
+  - **Update by itself when safe:** applies a release automatically only if it is the official repository, a tagged release (not a random commit), a fast-forward, a clean copy on `main`, at least a day old, and with no dependency changes. Otherwise it explains why not.
+  - **Rollback** (`jobscout update --rollback`), only if nothing changed since the update. `jobscout update --check`, `--status`, `--yes`, and `--auto` (for timers) are available. Your data is never touched. Docs: `docs/updating.md`.
+  - `jobscout doctor` lists the two hosts involved. The updater is covered by the zero-credentials audit. 60 new tests use real temporary git repositories; the test suite can never update this checkout.
+
 ## 0.7.0
 - **Smart setup.** The setup page now starts with a ready-to-copy **prompt for any AI chatbot**. It interviews you (or reads your resume and asks only what is missing) about everything JobScout can use, and returns one JSON profile. Paste that reply (or upload a `.json` file) and JobScout validates every field, tidies common slips ("B.Tech", "Full-Stack", "₹10,000", "Baroda"), explains each problem by field name, and saves nothing until the profile is valid. Also in the terminal: `jobscout profile-prompt` and `jobscout init --from-json FILE` (`--check` to validate only). Docs: `docs/profile-json.md`, generated from the same code as the prompt.
 - **White theme only, everywhere.** The app no longer follows the system dark mode; it matches the website.

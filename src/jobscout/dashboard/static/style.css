@@ -101,6 +101,7 @@ code{font-family:var(--mono);font-size:.88em;background:#0001;padding:.1rem .3re
 
 @media(max-width:680px){.top .wrap{display:grid;grid-template-columns:1fr auto;gap:.5rem}.nav{order:3;grid-column:1 / -1}.lead{grid-template-columns:1fr}.score{grid-row:auto;width:auto;height:auto;padding:.5rem .9rem;justify-self:start;grid-template-columns:auto auto;gap:.4rem}.actions{grid-column:1}.grid2,.grid3{grid-template-columns:1fr}.rrow{grid-template-columns:1fr 5.8rem}.rrow .bar,.rrow span.why{grid-column:1 / -1}.rrow em{grid-column:2}}
 .smart{border-color:var(--ink)}
+.update{background:var(--accent);color:var(--accent-ink);border:2px solid var(--ink);border-radius:.6rem;padding:.7rem 1rem;margin:0 0 1.2rem;font-family:var(--sans)}.update a{font-weight:700}
 .how{margin:.4rem 0 1rem 1.2rem;padding:0}.how li{margin:.35rem 0}
 .promptbox{font:400 .82rem/1.5 var(--mono);background:var(--band);min-height:14rem;max-height:22rem;resize:vertical}
 .problems{background:#FFF1F0;border:2px solid var(--bad);color:#6B1F1F;border-radius:.6rem;padding:.8rem 1rem;margin:.8rem 0;font-family:var(--sans)}

@@ -16,6 +16,9 @@ jobscout doctor           # every host it may contact; none needs credentials
 * **cron:** `deploy/cron.example`. **macOS:** `deploy/io.jobscout.daily.plist`.
 * If a run is interrupted, the next `jobscout scan` resumes where it stopped. If the machine was off, `jobscout today` catches up first.
 
+## 2b. Updates (optional)
+Off by default. If you want the server to keep itself current, set `jobscout update --mode auto` once and add `jobscout update --auto` to the daily timer; it follows the mode quietly and only applies safe releases (see [updating.md](updating.md)). Otherwise update by hand with `git pull`.
+
 ## 3. Back up and move
 ```bash
 deploy/backup.sh ~/jobscout-backups      # keeps the newest 14 exports

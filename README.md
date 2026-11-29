@@ -175,7 +175,7 @@ Apply for you. Send messages or emails. Fill forms. Log in anywhere. Solve CAPTC
 
 ## How well does it work? (honest status)
 
-Version 0.7. 290+ offline tests pass. The table is what has actually been tried.
+Version 0.8. 380+ offline tests pass. The table is what has actually been tried.
 
 | | Status |
 |---|---|
@@ -189,6 +189,10 @@ Version 0.7. 290+ offline tests pass. The table is what has actually been tried.
 
 **Small-city coverage starts slow.** There is no bundled list of real companies, on purpose (every row has to be verified first). Your list grows from the companies you add, the leads you paste and the discovery commands, over days and weeks. Always check a posting yourself before you apply or pay anything.
 
+## Updating
+
+Updates are **off by default**: JobScout never contacts GitHub about them on its own. To update by hand: `cd JobScout && git pull` (and `pip install -e .` if the release notes mention dependencies). Or opt in, in the app (**More, then Updates**) or with `jobscout update --mode notify`: it checks at most once a day, shows a banner, and you press **Update now**. There is also an optional "update by itself when safe" mode: official repo only, tagged releases only, fast-forward only, a clean copy, a day's cooldown, no dependency changes, and a one-step rollback (`jobscout update --rollback`). Your data is never touched. Full details: [docs/updating.md](docs/updating.md).
+
 ## Troubleshooting
 
 | Problem | Try |
@@ -199,6 +203,7 @@ Version 0.7. 290+ offline tests pass. The table is what has actually been tried.
 | A careers page finds nothing | Its openings may load with JavaScript. Use the company's job board if it has one, or paste the lead |
 | I edited `profile.yaml` | `jobscout rescore` |
 | `Address already in use` / port busy | Fixed in 0.6.3: JobScout now uses the next free port by itself (8766, 8767, ...) and opens that one. Run `jobscout` again and it reuses the window that is already open. Choose a port with `jobscout --port 9000`. Still seeing the old error? Update your copy: `git pull` |
+| How do I get the latest version? | `git pull` in the JobScout folder, or turn on update notices: **More, then Updates** (see [docs/updating.md](docs/updating.md)) |
 | I want to start over | Delete `~/.jobscout` (or the folder you gave to `--home`) |
 | Remote jobs are missing | They are off by default (many remote fresher offers are fake). Set `remote: {opt_in: true}` in `profile.yaml` |
 
@@ -233,6 +238,6 @@ Then read [docs/contributing.md](docs/contributing.md), pick a row from the tabl
 
 ## More
 
-[Contributing guide](docs/contributing.md) · [Server and deployment](docs/server.md) · [Source cards](docs/sources/) (what each data source is, its terms, and whether it was checked live) · [Changelog](CHANGELOG.md)
+[Contributing guide](docs/contributing.md) · [Updating](docs/updating.md) · [Server and deployment](docs/server.md) · [Source cards](docs/sources/) (what each data source is, its terms, and whether it was checked live) · [Changelog](CHANGELOG.md)
 
 MIT licensed. Made for everyone who is tired of refreshing five job sites. Built in the open; come and help.

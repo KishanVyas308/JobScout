@@ -13,7 +13,7 @@ FORBIDDEN = re.compile(
 
 def audited_files() -> list[Path]:
     root = Path(__file__).resolve().parent
-    return sorted((root / "sources").glob("*.py")) + [root / "net.py", root / "extras" / "ollama.py"]
+    return sorted((root / "sources").glob("*.py")) + [root / "net.py", root / "extras" / "ollama.py", root / "updater.py"]
 
 
 def audit_sources() -> list[dict]:

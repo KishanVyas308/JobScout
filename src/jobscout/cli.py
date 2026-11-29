@@ -101,6 +101,67 @@ def cmd_init(a, ctx: Ctx):
     return 0
 
 
+def _fmt_update(st: dict) -> str:
+    L = [f"Installed: {st['current']}    Updates: {st['mode']}" + ("" if st["mode"] != "off" else " (never contacts GitHub on its own)")]
+    if st["latest"]:
+        L.append(f"Latest release: {st['latest']['tag']}" + ("   <- newer than yours" if st["newer"] else "   (you are up to date)"))
+        if st["newer"] and st["latest"].get("notes"):
+            L.append("What's new: " + " ".join(st["latest"]["notes"].split())[:300])
+    if st["last_check"]:
+        L.append(f"Last checked: {st['last_check'][:16].replace('T', ' ')} UTC")
+    if st["error"]:
+        L.append(f"Last check failed: {st['error']}")
+    if st["install"] != "git":
+        L.append("This copy was not installed from a git clone, so it cannot update itself (reinstall the new version instead).")
+    return "\n".join(L)
+
+
+def cmd_update(a, ctx: Ctx):
+    from . import updater
+    if a.mode:
+        updater.set_mode(ctx.conn, a.mode)
+        extra = {"off": "JobScout will never contact GitHub about updates.",
+                 "notify": "JobScout will check at most once a day when it starts, and tell you. You decide.",
+                 "auto": "JobScout will also update itself when it is safe: a clean clone of the official repo, a tagged release at least a day old, no dependency changes."}[a.mode]
+        emit(ctx, {"mode": a.mode}, f"Updates: {a.mode}. {extra}")
+        return 0
+    if a.rollback:
+        r = updater.rollback(ctx.conn)
+        emit(ctx, r, r["message"])
+        return 0 if r["ok"] else 2
+    if a.status:
+        st = updater.status(ctx.conn)
+        emit(ctx, st, _fmt_update(st))
+        return 0
+    if a.auto:                                   # what a timer calls: obey the configured mode, stay quiet
+        r = updater.auto_update(ctx.conn, ctx.home, ctx.now)
+        emit(ctx, r, r["message"])
+        return 0
+    print("Checking GitHub for the latest release (this once, because you asked)...", file=sys.stderr)
+    st = updater.check(ctx.conn, ctx.home, ctx.now, force=True)
+    if st["error"] and not st["latest"]:
+        emit(ctx, st, _fmt_update(st))
+        return 2
+    if a.check or not st["newer"]:
+        emit(ctx, st, _fmt_update(st))
+        return 0
+    if not ctx.json:
+        print(_fmt_update(st))
+    if not a.yes:
+        if not sys.stdin.isatty():
+            emit(ctx, st, "") if ctx.json else None
+            print("Run again with --yes to apply it.", file=sys.stderr)
+            return 0
+        if input(f"Update to {st['latest']['tag']} now? [y/N] ").strip().lower() not in ("y", "yes"):
+            return 0
+    r = updater.update_now(ctx.conn, ctx.now)
+    if ctx.json:
+        emit(ctx, {**st, "update": r}, "")
+    else:
+        print(r["message"], file=sys.stderr if not r["ok"] else sys.stdout)
+    return 0 if r["ok"] else 2
+
+
 def cmd_profile_prompt(a, ctx: Ctx):
     print(profile_import.build_prompt())
     return 0
@@ -293,6 +354,9 @@ def cmd_doctor(a, ctx: Ctx):
         "companies": ctx.conn.execute("SELECT COUNT(*) FROM companies").fetchone()[0],
         "bundled_data": str(data_dir()),
         "telemetry": "none", "cdn": "none",
+        "updates": {"mode": __import__("jobscout.updater", fromlist=["x"]).get_mode(ctx.conn),
+                    "hosts_if_you_turn_it_on": ["api.github.com (version check)", "github.com via git (only when you apply an update)"],
+                    "default": "off: JobScout never contacts GitHub about updates unless you turn this on or run `jobscout update`"},
     }
     lines = [f"JobScout {__version__}   home: {ctx.home}", "", "Hosts this tool may contact (everything else is blocked):"]
     for n, ad in ADAPTERS.items():
@@ -302,6 +366,8 @@ def cmd_doctor(a, ctx: Ctx):
               "Any host needs credentials: " + ("YES — see findings below" if bad else "no"),
               f"Profile: {'found' if report['profile_present'] else 'missing (run jobscout init or jobscout demo)'}",
               f"Companies tracked: {report['companies']}", "Telemetry: none.  CDN: none.  Accounts/API keys: not used."]
+    lines += ["", f"Updates: {report['updates']['mode']}. " + report["updates"]["default"],
+              "  if enabled/asked: api.github.com (version check), github.com via git (only when applying)"]
     lines += [f"  !! {b['file']}:{b['line']} {b['text']}" for b in bad]
     emit(ctx, report, "\n".join(lines))
     return 1 if bad else 0
@@ -498,6 +564,23 @@ def cmd_applied(a, ctx: Ctx):
 DEFAULT_PORT = 8765
 
 
+def _maybe_update_at_start(ctx: Ctx) -> None:
+    """Honour the user's update mode when the app starts. Off (the default) does nothing and contacts nobody."""
+    from . import updater
+    try:
+        if updater.get_mode(ctx.conn) == "off":
+            return
+        r = updater.auto_update(ctx.conn, ctx.home, ctx.now)
+        if r["action"] == "applied":
+            print(r["message"] + " Restarting...")
+            import os
+            os.execv(sys.executable, [sys.executable, "-m", "jobscout.cli", *sys.argv[1:]])
+        elif r["action"] in ("notified", "blocked", "waiting"):
+            print(r["message"])
+    except Exception as e:                        # an update problem must never stop the app from starting
+        print(f"(update check skipped: {e})", file=sys.stderr)
+
+
 def _probe_port(host: str, port: int) -> str:
     """'free' (nothing listening), 'jobscout' (a JobScout dashboard answers), or 'other' (some other program)."""
     import http.client
@@ -547,6 +630,7 @@ def cmd_serve(a, ctx: Ctx):
             return 2
         print("Note: this is plain HTTP; the password and your leads are readable on that network. "
               "Prefer an SSH tunnel (ssh -L 8765:127.0.0.1:8765 host) unless you trust the network.", file=sys.stderr)
+    _maybe_update_at_start(ctx)
     app = create_app(ctx.home, allowed_hosts=tuple(a.allow_host or ()))
     shown = "127.0.0.1" if a.host == "localhost" else a.host
     explicit = a.port is not None
@@ -766,6 +850,14 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--check", action="store_true", help="with --from-json: only validate, do not save")
     s.set_defaults(fn=cmd_init)
 
+    s = sp.add_parser("update", help="check for a new release and update (updates are OFF by default; nothing contacts GitHub unless you ask)")
+    s.add_argument("--mode", choices=("off", "notify", "auto"), help="off: never check (default). notify: check daily and tell me. auto: also update itself when it is safe")
+    s.add_argument("--check", action="store_true", help="only check, do not update")
+    s.add_argument("--status", action="store_true", help="show what is known, without contacting anyone")
+    s.add_argument("--auto", action="store_true", help="for a timer: follow the configured mode quietly")
+    s.add_argument("--rollback", action="store_true", help="go back to the version before the last update")
+    s.add_argument("--yes", action="store_true", help="do not ask before updating")
+    s.set_defaults(fn=cmd_update)
     sp.add_parser("profile-prompt", help="print the prompt that makes an AI chatbot write your profile JSON (pipe to pbcopy)").set_defaults(fn=cmd_profile_prompt)
 
     s = sp.add_parser("demo", help="load synthetic demo data (works offline)")

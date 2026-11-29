@@ -59,3 +59,10 @@ def offline_fetcher(cache_dir, conn, cfg):
 def never_touch_the_real_home(monkeypatch, tmp_path_factory):
     """Tests must not create or modify ~/.jobscout. Any code that falls back to the default home gets a throwaway folder."""
     monkeypatch.setenv("JOBSCOUT_HOME", str(tmp_path_factory.mktemp("jobscout_default_home")))
+
+
+@pytest.fixture(autouse=True)
+def updater_never_touches_the_real_checkout(monkeypatch):
+    """Tests run inside a real git clone. `jobscout update` must never be able to fetch, merge or reset THIS repository
+    from a test: by default there is no repo to update. Updater tests pass a throwaway clone explicitly."""
+    monkeypatch.setattr("jobscout.updater.repo_root", lambda: None)
