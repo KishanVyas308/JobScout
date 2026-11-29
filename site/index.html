@@ -5,11 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JobScout: free, private job leads for freshers in India</title>
 <meta name="description" content="JobScout is a free, open-source job finder that runs on your own computer. It ranks openings for freshers in Ahmedabad and across India, explains every score, and warns you about risky offers. Contributors welcome.">
-<meta name="theme-color" content="#F6F4EE">
+<meta name="theme-color" content="#F6F4EE" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12140F" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://jobscout-9jk.pages.dev/">
+<meta property="og:site_name" content="JobScout">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jobscout-9jk.pages.dev/">
 <meta property="og:title" content="JobScout: job leads that show their working">
 <meta property="og:description" content="Free, open source and private. Finds, ranks and explains job leads for software freshers in India. Open to contributors.">
-<meta property="og:type" content="website">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='12' fill='%23D8F25A' stroke='%231D1E1A' stroke-width='4'/%3E%3Cpath d='M38 16v20c0 8-5 12-12 12-4 0-7-1-9-3' fill='none' stroke='%231D1E1A' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta property="og:image" content="https://jobscout-9jk.pages.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="JobScout: an itemised score for a job lead, 91 out of 100">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="JobScout: job leads that show their working">
+<meta name="twitter:description" content="Free, open source and private job finder for freshers in India. It explains every score.">
+<meta name="twitter:image" content="https://jobscout-9jk.pages.dev/og.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"JobScout","applicationCategory":"BusinessApplication","operatingSystem":"macOS, Linux, Windows (untested)","description":"A free, open-source, local-first job-lead finder for software freshers in India. It ranks openings, explains every score and warns about risky offers.","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"license":"https://opensource.org/license/mit","codeRepository":"https://github.com/KishanVyas308/JobScout","url":"https://jobscout-9jk.pages.dev/"}</script>
 <style>
 :root{
   --paper:#F6F4EE; --band:#E9ECDD; --card:#FCFBF7; --ink:#1D1E1A; --mute:#5E5F56; --line:#DAD7CB;
@@ -21,13 +38,17 @@
   :root{--paper:#12140F; --band:#191C14; --card:#1B1E16; --ink:#ECEDE4; --mute:#A4A698; --line:#2D3124; --dark:#0B0C08; --limet:#B8DC4E}
 }
 *{box-sizing:border-box}
+@media (min-width:1700px){html{font-size:112.5%}}
+@media (min-width:2200px){html{font-size:125%}}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 1.06rem/1.6 var(--sans);text-rendering:optimizeLegibility}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--limed);outline-offset:3px;border-radius:4px}
-.wrap{width:min(1180px,100% - 3rem);margin:0 auto}
+.wrap{width:min(73.75rem,100% - 3rem);margin:0 auto}
 .sr{position:absolute;left:-9999px}
+.skip{position:absolute;left:-9999px;top:.6rem;background:var(--ink);color:var(--paper);padding:.7rem 1rem;border-radius:.3rem;z-index:10;font:600 .95rem/1 var(--sans);text-decoration:none}
+.skip:focus{left:.8rem}
 
 /* small labels */
 .label{display:inline-flex;align-items:center;gap:.55rem;font:600 .72rem/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--ink)}
@@ -209,9 +230,10 @@ footer a:hover{border-color:var(--ink)}
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#top" aria-label="JobScout home"><span class="mark" aria-hidden="true"></span>JobScout</a>
+    <a class="brand" href="/" aria-label="JobScout home"><span class="mark" aria-hidden="true"></span>JobScout</a>
     <nav class="nav" aria-label="Main">
       <a href="#does">What it does</a>
       <a href="#try">Try it</a>
@@ -222,7 +244,7 @@ footer a:hover{border-color:var(--ink)}
   </div>
 </header>
 
-<main id="top">
+<main id="main">
   <section class="wrap hero" aria-labelledby="h">
     <div>
       <span class="label">Free · Open source · Private</span>

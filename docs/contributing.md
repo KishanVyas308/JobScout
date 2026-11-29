@@ -75,7 +75,7 @@ If a company lists openings as text but JobScout finds none, save the page text 
 
 ## Add an adapter
 
-Use `.claude/skills/write-adapter/SKILL.md` (or `skills/write-adapter.md`): a source card from `docs/sources/_TEMPLATE.md`, a fixture, the adapter with its exact `hosts`, registration in `sources/__init__.py`, and tests. `tests/test_guards.py` must stay green.
+Use `.claude/skills/write-adapter/SKILL.md` (plain Markdown, readable by any agent): a source card from `docs/sources/_TEMPLATE.md`, a fixture, the adapter with its exact `hosts`, registration in `sources/__init__.py`, and tests. `tests/test_guards.py` must stay green.
 
 ## Add a normaliser rule
 

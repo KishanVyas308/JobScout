@@ -24,6 +24,6 @@ Gemini CLI or anything else that runs or edits it.
 
 ## Layout
 `src/jobscout/layers/l0..l10` (one module per pipeline layer), `sources/` (adapters), `scheduler/`, `net.py` (the only network code),
-`guards.py` (zero-account audit), `packs/` (cities, taxonomy, companies), `fixtures/`, `deploy/`, `docs/`, `skills/`.
+`guards.py` (zero-account audit), `packs/` (cities, taxonomy, companies), `fixtures/`, `deploy/`, `docs/`, `site/` (the website).
 
-Skills live in `.claude/skills/` with plain-Markdown copies in `skills/` for other agents.
+Skills live in `.claude/skills/<name>/SKILL.md`. They are plain Markdown, so any agent can read them; there is one copy, not two.

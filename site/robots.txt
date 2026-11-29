@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://jobscout-9jk.pages.dev/sitemap.xml

@@ -199,7 +199,7 @@ Version 0.6. 260+ offline tests pass. The table is what has actually been tried.
 
 ## The website
 
-[`index.html`](index.html) is a single self-contained page (no build step, no external files). To publish it free on GitHub Pages: **Settings → Pages → Deploy from a branch → `main` / root**. It will appear at `https://<your-username>.github.io/JobScout/`. Any static host (Netlify, Cloudflare Pages, an S3 bucket) works the same way: upload the file.
+The website is the `site/` folder: one self-contained page plus its icons, 404 page, robots.txt and sitemap (no build step, no external files). The live copy runs on Cloudflare Pages at <https://jobscout-9jk.pages.dev>; `wrangler.toml` tells Cloudflare to publish only `site/` and not the rest of the repository. Any static host works the same way (GitHub Pages, Netlify, an S3 bucket): publish the contents of `site/`. To preview it, open `site/index.html` in a browser.
 
 ## Come and help (everyone is welcome)
 
@@ -224,7 +224,7 @@ pip install -e ".[dev]"
 pytest -q                 # everything passes offline
 jobscout pack check       # validates the city and company packs
 ```
-Then read [docs/contributing.md](docs/contributing.md), pick a row from the table, and open a pull request or an issue. Small, honest contributions are the best kind. AI agents working in this repo must follow [AGENTS.md](AGENTS.md); skills and subagents are in `.claude/` and `skills/`. Please be kind: see the [code of conduct](CODE_OF_CONDUCT.md).
+Then read [docs/contributing.md](docs/contributing.md), pick a row from the table, and open a pull request or an issue. Small, honest contributions are the best kind. AI agents working in this repo must follow [AGENTS.md](AGENTS.md); skills and subagents are in `.claude/`. Please be kind: see the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## More
 

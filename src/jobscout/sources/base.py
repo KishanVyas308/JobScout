@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from urllib.parse import urlparse
 
 
 @dataclass
@@ -37,12 +36,6 @@ class Adapter:
 
     def parse(self, text: str, company: dict) -> list[RawJob]:
         raise NotImplementedError
-
-    def hosts_for(self, company: dict) -> set[str]:
-        h = set(self.hosts)
-        if self.dynamic_hosts and company.get("careers_url"):
-            h.add((urlparse(company["careers_url"]).hostname or "").lower())
-        return h
 
     def collect(self, fetcher, company: dict, prev_snapshot: str | None = None) -> Collected:
         resp = fetcher.get(self.url(company), documented_api=self.documented_api)

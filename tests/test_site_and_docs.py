@@ -10,7 +10,9 @@ from jobscout.cli import build_parser
 
 ROOT = Path(__file__).resolve().parents[1]
 README = (ROOT / "README.md").read_text()
-SITE = (ROOT / "index.html").read_text()
+SITE_URL = "https://jobscout-9jk.pages.dev"
+SITE_DIR = ROOT / "site"
+SITE = (SITE_DIR / "index.html").read_text()
 
 
 def subcommands() -> set[str]:
@@ -49,7 +51,8 @@ def test_site_is_self_contained_and_accessible():
     assert not re.search(r'<script[^>]+src=', SITE) and not re.search(r'<link[^>]+rel=["\']stylesheet', SITE)
     assert not re.search(r"@import|url\(\s*['\"]?https?:", SITE)
     external = set(re.findall(r'(?:href|src)=["\'](https?://[^"\']+)', SITE))
-    assert external and all(u.startswith("https://github.com/KishanVyas308/JobScout") for u in external), external
+    allowed = ("https://github.com/KishanVyas308/JobScout", SITE_URL)
+    assert external and all(u.startswith(allowed) for u in external), external
     for needle in ('<html lang="en">', "<title>", 'name="description"', 'name="viewport"', "prefers-reduced-motion", ":focus-visible",
                    'role="tablist"', "prefers-color-scheme"):
         assert needle in SITE, needle
@@ -69,7 +72,6 @@ def test_versions_agree():
     assert meta["project"]["version"] == jobscout.__version__
     assert f"Version {'.'.join(jobscout.__version__.split('.')[:2])}" in README
     assert f"## {jobscout.__version__}" in (ROOT / "CHANGELOG.md").read_text()
-    assert (ROOT / ".nojekyll").exists()
 
 
 def test_readme_status_table_does_not_overclaim():
@@ -93,7 +95,56 @@ def test_site_and_docs_invite_contributors_and_the_links_exist():
 
 def test_lime_used_as_text_is_the_readable_shade():
     """Bright lime fails contrast as text on light backgrounds. It may be text only on the dark panels (code, straight talk)."""
-    for css, name in ((SITE, "index.html"), ((ROOT / "src/jobscout/dashboard/static/style.css").read_text(), "style.css")):
+    for css, name in ((SITE, "site/index.html"), ((ROOT / "src/jobscout/dashboard/static/style.css").read_text(), "style.css")):
         for line in css.splitlines():
             if re.search(r"(?<![-\w])color:var\(--(?:lime|limed|accent)\)", line):
                 assert ".code" in line or ".talk" in line, f"{name}: {line.strip()[:80]}"
+
+
+# ---------------------------------------------------------------- the deployed site
+def test_cloudflare_publishes_only_the_site_folder():
+    cfg = tomllib.loads((ROOT / "wrangler.toml").read_text())
+    assert cfg["pages_build_output_dir"] == "./site" and cfg["name"]
+    assert not (ROOT / "index.html").exists(), "a root index.html would make a static host publish the whole repository"
+
+
+def test_site_folder_has_everything_a_real_site_needs():
+    for name in ("index.html", "404.html", "robots.txt", "sitemap.xml", "favicon.svg", "favicon.ico", "apple-touch-icon.png",
+                 "og.png", "icon-192.png", "icon-512.png", "site.webmanifest", "_headers"):
+        assert (SITE_DIR / name).exists(), name
+    assert "Sitemap: " + SITE_URL in (SITE_DIR / "robots.txt").read_text()
+    assert SITE_URL + "/" in (SITE_DIR / "sitemap.xml").read_text()
+    assert "noindex" in (SITE_DIR / "404.html").read_text()
+
+
+def test_social_preview_is_a_real_1200x630_png_and_the_page_points_at_it():
+    png = (SITE_DIR / "og.png").read_bytes()
+    assert png[:8] == b"\x89PNG\r\n\x1a\n"
+    w, h = int.from_bytes(png[16:20], "big"), int.from_bytes(png[20:24], "big")
+    assert (w, h) == (1200, 630) and len(png) < 600_000
+    for needle in (f'og:image" content="{SITE_URL}/og.png"', 'name="twitter:card" content="summary_large_image"', f'rel="canonical" href="{SITE_URL}/"',
+                   'rel="apple-touch-icon"', 'rel="manifest"', "og:image:alt"):
+        assert needle in SITE, needle
+
+
+def test_page_has_a_skip_link_and_structured_data():
+    assert 'class="skip" href="#main"' in SITE and 'id="main"' in SITE
+    import json
+    ld = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', SITE, re.S).group(1))
+    assert ld["@type"] == "SoftwareApplication" and ld["offers"]["price"] == "0" and ld["codeRepository"].endswith("/JobScout")
+
+
+def test_security_headers_file_is_valid_and_strict():
+    h = (SITE_DIR / "_headers").read_text()
+    for needle in ("X-Content-Type-Options: nosniff", "X-Frame-Options: DENY", "frame-ancestors 'none'", "form-action 'none'", "default-src 'self'"):
+        assert needle in h, needle
+
+
+def test_repo_has_one_copy_of_each_skill_and_no_tool_noise():
+    assert not (ROOT / "skills").exists(), "skills live only in .claude/skills"
+    import subprocess
+    tracked = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True).stdout.split()
+    assert not [t for t in tracked if t.startswith((".impeccable/", "skills/")) or t == ".nojekyll"]
+    for f in (ROOT / ".claude" / "agents").glob("*.md"):
+        for ref in re.findall(r"(?:\.claude/)?skills/[\w-]+(?:\.md|/SKILL\.md)", f.read_text()):
+            assert ref.startswith(".claude/skills/") and (ROOT / ref).exists(), (f.name, ref)

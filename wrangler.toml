@@ -1,0 +1,4 @@
+# Cloudflare Pages: publish only the website in site/, not the whole repository.
+name = "jobscout"
+pages_build_output_dir = "./site"
+compatibility_date = "2026-11-01"

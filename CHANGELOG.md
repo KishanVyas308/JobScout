@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.2
+- **The deployed site is now proper.** Cloudflare was publishing the *whole repository* (source, tests, README) and answering every unknown address, even `/robots.txt` and `/favicon.ico`, with the home page. The website now lives in `site/` (with `wrangler.toml` telling Cloudflare to publish only that folder) and has a real 404 page, `robots.txt`, `sitemap.xml`, favicon set, web manifest, security headers and a 1200x630 social-preview image, so shared links show a proper card.
+- Page: scales up on large screens, skip-to-content link, light/dark theme colours, structured data.
+- **Repo tidy-up:** removed the duplicate `skills/` folder (the one copy is `.claude/skills/`), the unused `.nojekyll`, my design-tool settings (`.impeccable/`) and two unused helper functions. GitHub About now has a description, website link and topics.
+
 ## 0.6.1
 - **New look**, taken from a warm, lime-accented editorial style: the website (`index.html`) is redesigned (app-window hero with itemised score, sticker, ticker, "straight talk" card, contribute section, FAQ) and the app uses the same palette.
 - **Open to everyone:** a welcoming contributing guide with ten-minute start and task table, a code of conduct, an "I tried it" issue template, and a Contribute section in the README and on the site.
