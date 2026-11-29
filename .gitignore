@@ -22,3 +22,5 @@ dist/
 *goodfirms*
 .claude/settings.local.json
 .impeccable/
+.agents/hooks.json
+.cursor/hooks.json

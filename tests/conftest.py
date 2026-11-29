@@ -53,3 +53,9 @@ def demo_env(tmp_path, conn, cfg):
 
 def offline_fetcher(cache_dir, conn, cfg):
     return Fetcher(cache_dir, runner.allowed_hosts(conn, cfg), offline=True, min_interval=0)
+
+
+@pytest.fixture(autouse=True)
+def never_touch_the_real_home(monkeypatch, tmp_path_factory):
+    """Tests must not create or modify ~/.jobscout. Any code that falls back to the default home gets a throwaway folder."""
+    monkeypatch.setenv("JOBSCOUT_HOME", str(tmp_path_factory.mktemp("jobscout_default_home")))

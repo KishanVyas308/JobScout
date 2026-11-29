@@ -265,8 +265,8 @@ def test_report_cli_writes_files_and_respects_discreet(tmp_path, capsys):
 
 
 # ---------------------------------------------------------------- contributor tooling
-def test_bundled_packs_pass_the_checker(capsys):
-    assert main(["pack", "check"]) == 0
+def test_bundled_packs_pass_the_checker(tmp_path, capsys):
+    assert main(["--home", str(tmp_path), "pack", "check"]) == 0
 
 
 def write(tmp, name, text):
