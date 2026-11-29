@@ -4,12 +4,26 @@ build-backend = "hatchling.build"
 
 [project]
 name = "jobscout-india"
-version = "0.4.2"
+version = "0.5.0"
 description = "Local-first, zero-account job-lead finder for software freshers in India"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
+keywords = ["jobs", "fresher", "india", "job-search", "local-first", "privacy", "ahmedabad"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: End Users/Desktop",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Office/Business",
+]
 dependencies = ["pyyaml>=6", "flask>=3"]
+
+[project.urls]
+Homepage = "https://github.com/KishanVyas308/JobScout"
+Source = "https://github.com/KishanVyas308/JobScout"
+Issues = "https://github.com/KishanVyas308/JobScout/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

@@ -1,0 +1,29 @@
+# Changelog
+
+## 0.5.0
+- **`jobscout next`**: tells you the next step from where you are (no profile, no companies, first scan, leads waiting, follow-ups due, failing companies).
+- Friendlier `--help` with a quick start; shorter usage line.
+- New landing page (`index.html`, self-contained, no external files) and a rewritten README built around what a user does.
+- Tests keep the README and the page honest: every command they mention must exist, and the page may not load external assets.
+
+## 0.4.2
+- Careers pages: a conservative text extractor for openings listed as plain text (anchored to an "Open positions" section and Apply/View cards). Found by running on four real Ahmedabad company pages.
+- New `software_only` filter (on by default) hides sales, finance and ops roles, with a visible reason.
+
+## 0.4.1
+- First run on real public boards (Greenhouse, Lever, Ashby, Remotive, RemoteOK). Fixed: dollar pay read as rupees, "401k"/"45K" read as pay, a company's home city stamped on roles in other countries, silent truncation of large responses, false bond and remote detection, region-locked remote roles passing for people who opted in to remote, unknown locations passing silently, "Manager" read as 8+ years.
+- Source cards record what was verified live and what each source's documentation says.
+
+## 0.4.0
+- Feedback loop (L10): bounded, explained, resettable score nudges from skips and saves. Filter changes are suggested, never applied.
+- `gaps` (skill gaps with two-week project plans), `projects`, `resume-check`, readiness %, `report` (weekly), `pack check` for contributors, optional local-model rephrase.
+- Fixed: "C", "C++" and "C#" collapsed into one skill.
+
+## 0.3.0
+- Switcher mode (level, notice period, expected CTC, employer and client block list, discreet mode), referrals from a LinkedIn connections CSV, opt-in Remotive/RemoteOK feeds, more city packs, private-network dashboard with a local password, server docs, the full agent kit.
+
+## 0.2.0
+- Local dashboard (no JavaScript, no CDN), paste-to-lead, `.eml`/`.mbox` import, answers bank, discovery (snowballing, OpenStreetMap, homepage ATS detection).
+
+## 0.1.0
+- Core engine: profile, India-specific normalisation, hard filters, transparent scoring, trust signs, daily incremental scan (budget, timeout, circuit breaker, resume), memory rules, digest, `doctor`, offline mode.

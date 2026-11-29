@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobScout: a free job-lead finder for freshers in India</title>
+<meta name="description" content="JobScout runs on your own computer. It finds job leads for software freshers in Ahmedabad and across India, explains every score, and warns you about risky offers. No account, no API key.">
+<meta name="theme-color" content="#11202B">
+<meta property="og:title" content="JobScout: job leads that show their working">
+<meta property="og:description" content="Free, open source, private. Finds, ranks and explains job leads for software freshers in India.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23F2A900'/%3E%3Cpath d='M38 14v22c0 8-5 12-12 12-4 0-7-1-9-3' fill='none' stroke='%2311202B' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#E9EEF1; --ink:#11202B; --mute:#4B5C68; --line:#C5D0D7; --accent:#F2A900; --accent-ink:#11202B;
+  --rp:#FFFBF0; --rt:#1B2630; --rmute:#6B6558; --rline:#D9D2BF;
+  --code:#11202B; --code-t:#E6EEF2; --code-m:#8EA2B0;
+  --sans:"Avenir Next","Segoe UI Variable Display","Segoe UI",Roboto,system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --serif:"Iowan Old Style","Charter","Palatino Linotype",Georgia,serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{--paper:#0D1920; --ink:#E7EEF1; --mute:#9DB0BB; --line:#25384344; --code:#08121A; --code-t:#E6EEF2}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1.125rem/1.62 var(--serif);text-rendering:optimizeLegibility}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:4px}
+.wrap{width:min(1080px,100% - 2.5rem);margin:0 auto}
+
+/* top bar */
+.top{display:flex;align-items:center;justify-content:space-between;padding:1.25rem 0}
+.brand{display:flex;align-items:center;gap:.6rem;font:800 1.2rem/1 var(--sans);letter-spacing:-.02em;text-decoration:none}
+.brand i{width:1.55rem;height:1.55rem;border-radius:50%;background:var(--accent);display:grid;place-items:center}
+.brand i::after{content:"";width:.34rem;height:.62rem;border:solid var(--accent-ink);border-width:0 .17rem .17rem 0;border-radius:0 0 .3rem 0;transform:translate(-.02rem,-.04rem)}
+.top nav{display:flex;gap:1.4rem;font:600 .95rem/1 var(--sans)}
+.top nav a{text-decoration:none;padding:.4rem 0;border-bottom:2px solid transparent}
+.top nav a:hover{border-color:var(--accent)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:clamp(2rem,6vw,5rem);align-items:center;padding:clamp(2rem,6vw,4.5rem) 0 clamp(3rem,7vw,5.5rem)}
+h1{font:800 clamp(2.7rem,7.2vw,5.3rem)/.97 var(--sans);letter-spacing:-.04em;margin:0 0 1.4rem;text-wrap:balance}
+.lede{font-size:clamp(1.12rem,2.2vw,1.32rem);max-width:34ch;margin:0 0 2rem;color:var(--ink)}
+.cta{display:flex;flex-wrap:wrap;gap:.8rem;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:.5rem;font:700 1rem/1 var(--sans);padding:.95rem 1.35rem;border-radius:.6rem;text-decoration:none;border:2px solid var(--ink)}
+.btn-primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn-primary:hover{filter:brightness(1.06)}
+.btn-ghost:hover{background:var(--ink);color:var(--paper)}
+.fine{margin:1.1rem 0 0;font:500 .92rem/1.4 var(--sans);color:var(--mute)}
+
+/* receipt: the one thing that moves */
+.receipt-wrap{padding:0 .5rem 1.5rem}
+.receipt{position:relative;margin:0;background:var(--rp);color:var(--rt);font:400 .92rem/1.5 var(--mono);padding:1.6rem 1.5rem 1.4rem;transform:rotate(1.4deg);
+  box-shadow:0 1px 0 #0002,0 18px 40px -18px #0009;animation:feed 1.9s cubic-bezier(.25,.7,.2,1) .15s both}
+.receipt::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:10px;
+  background:linear-gradient(-135deg,var(--rp) 5px,transparent 0),linear-gradient(135deg,var(--rp) 5px,transparent 0);background-size:10px 10px}
+.receipt h2{font:700 .95rem/1.3 var(--mono);margin:0}
+.receipt .sub{color:var(--rmute);margin:.15rem 0 1rem}
+.receipt table{width:100%;border-collapse:collapse;border-top:1px dashed var(--rline)}
+.receipt th,.receipt td{padding:.42rem 0;vertical-align:baseline;text-align:left;font-weight:400}
+.receipt tbody tr{border-bottom:1px dashed var(--rline)}
+.receipt .why{display:block;color:var(--rmute);font-size:.84rem;line-height:1.35}
+.receipt td.pts{text-align:right;white-space:nowrap;padding-left:.8rem;font-variant-numeric:tabular-nums}
+.bar{display:block;height:.28rem;margin-top:.3rem;background:var(--rline);border-radius:9px;overflow:hidden}
+.bar b{display:block;height:100%;width:var(--w);background:var(--accent)}
+.receipt tfoot td{padding:.8rem 0 .2rem;font:700 1.15rem/1 var(--mono);border-top:2px solid var(--rt)}
+.receipt tfoot td+td{text-align:right}
+.receipt .notes{margin:.7rem 0 0;color:var(--rmute);font-size:.86rem}
+.receipt .notes b{color:var(--rt);font-weight:700}
+@keyframes feed{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 -20px 0)}}
+@media (prefers-reduced-motion:reduce){.receipt{animation:none}}
+
+/* sections */
+.sec{padding:clamp(2.8rem,6vw,4.8rem) 0;border-top:2px solid var(--ink)}
+h2.t{font:800 clamp(1.8rem,4vw,2.7rem)/1.05 var(--sans);letter-spacing:-.03em;margin:0 0 2rem;max-width:18ch;text-wrap:balance}
+.rows{margin:0;padding:0}
+.row{display:grid;grid-template-columns:minmax(8rem,12rem) 1fr;gap:1rem 2rem;padding:1.1rem 0;border-top:1px solid var(--line)}
+.row:last-child{border-bottom:1px solid var(--line)}
+.row dt{font:800 1.45rem/1.15 var(--sans);letter-spacing:-.02em}
+.row dd{margin:0;max-width:46ch}
+
+/* code */
+.code{position:relative;background:var(--code);color:var(--code-t);border-radius:.8rem;padding:1.3rem 1.4rem;font:400 .92rem/1.7 var(--mono);overflow-x:auto}
+.code pre{margin:0;white-space:pre-wrap;word-break:break-word}
+.code .m{color:var(--code-m)}
+.code .hot{color:var(--accent)}
+.copy{position:absolute;top:.7rem;right:.7rem;font:700 .8rem/1 var(--sans);padding:.5rem .75rem;border-radius:.45rem;border:1px solid #ffffff44;background:#ffffff14;color:var(--code-t);cursor:pointer}
+.copy:hover{background:#ffffff26}
+.try{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.2rem}
+.try .code{padding-top:3rem}
+.try h3{font:800 1.1rem/1.2 var(--sans);margin:0 0 .6rem}
+
+/* tabs */
+.tabs{display:inline-flex;border:2px solid var(--ink);border-radius:.7rem;padding:.25rem;gap:.25rem;margin-bottom:1.6rem}
+.tab{font:700 1rem/1 var(--sans);padding:.75rem 1.2rem;border-radius:.45rem;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+.panel h3{font:800 1.5rem/1.15 var(--sans);letter-spacing:-.02em;margin:0 0 1rem;max-width:26ch}
+.panel ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem 2.2rem}
+.panel li{padding-left:1.5rem;position:relative;max-width:36ch}
+.panel li::before{content:"";position:absolute;left:0;top:.62em;width:.7rem;height:.7rem;border-radius:50%;background:var(--accent)}
+.panel[hidden]{display:none}
+
+/* won't */
+.never{display:flex;flex-wrap:wrap;gap:.6rem;margin:0 0 1.8rem;padding:0;list-style:none}
+.never li{font:700 1.05rem/1 var(--sans);padding:.7rem 1rem;border:2px solid var(--ink);border-radius:99px;text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--accent)}
+.status{max-width:56ch;color:var(--mute)}
+footer{border-top:2px solid var(--ink);padding:2rem 0 3rem;font:500 .95rem/1.5 var(--sans);color:var(--mute)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:.6rem 2rem;justify-content:space-between}
+
+@media (max-width:860px){
+  .hero{grid-template-columns:1fr}
+  .receipt-wrap{max-width:30rem}
+  .try{grid-template-columns:1fr}
+  .panel ul{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .row{grid-template-columns:1fr;gap:.2rem}
+  .top nav a:not(:last-child){display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#top" aria-label="JobScout home"><i aria-hidden="true"></i>JobScout</a>
+    <nav aria-label="Main">
+      <a href="#does">What it does</a>
+      <a href="#try">Try it</a>
+      <a href="https://github.com/KishanVyas308/JobScout">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="h">
+      <div>
+        <h1 id="h">Job leads that show their working.</h1>
+        <p class="lede">A free job finder that runs on your own computer. It ranks openings for freshers in Ahmedabad and across India, explains every score, and warns you about risky offers.</p>
+        <div class="cta">
+          <a class="btn btn-primary" href="https://github.com/KishanVyas308/JobScout">Get JobScout</a>
+          <a class="btn btn-ghost" href="#try">Try the demo</a>
+        </div>
+        <p class="fine">No account. No API key. Nothing leaves your computer.</p>
+      </div>
+
+      <div class="receipt-wrap">
+        <figure class="receipt">
+          <h2>Associate Software Engineer (Python)</h2>
+          <p class="sub">Nimbus Demo Systems, Ahmedabad (demo data)</p>
+          <table>
+            <caption class="sr" style="position:absolute;left:-9999px">How this lead scored 91 out of 100</caption>
+            <tbody>
+              <tr><th scope="row">Fresher fit<span class="why">open to freshers, 0-1 yrs</span><span class="bar"><b style="--w:100%"></b></span></th><td class="pts">20.0 / 20</td></tr>
+              <tr><th scope="row">Skills<span class="why">4 of 5 listed skills match</span><span class="bar"><b style="--w:72%"></b></span></th><td class="pts">17.9 / 25</td></tr>
+              <tr><th scope="row">City<span class="why">Ahmedabad, your home city</span><span class="bar"><b style="--w:100%"></b></span></th><td class="pts">15.0 / 15</td></tr>
+              <tr><th scope="row">Learning<span class="why">mentoring, grows your Docker and AWS</span><span class="bar"><b style="--w:100%"></b></span></th><td class="pts">15.0 / 15</td></tr>
+              <tr><th scope="row">Pay<span class="why">stipend up to ₹20,000 a month</span><span class="bar"><b style="--w:100%"></b></span></th><td class="pts">10.0 / 10</td></tr>
+              <tr><th scope="row">Terms<span class="why">no bond, full-time offer possible</span><span class="bar"><b style="--w:100%"></b></span></th><td class="pts">10.0 / 10</td></tr>
+              <tr><th scope="row">Freshness<span class="why">posted 10 days ago</span><span class="bar"><b style="--w:70%"></b></span></th><td class="pts">3.5 / 5</td></tr>
+            </tbody>
+            <tfoot><tr><td>Score</td><td>91</td></tr></tfoot>
+          </table>
+          <p class="notes"><b>Gap:</b> REST API. <b>Signs to check:</b> none.</p>
+        </figure>
+      </div>
+    </section>
+
+    <section class="sec" id="does" aria-labelledby="does-h">
+      <h2 class="t" id="does-h">What it does</h2>
+      <dl class="rows">
+        <div class="row"><dt>Finds</dt><dd>Company job boards, careers pages, saved alert emails, and anything you paste from WhatsApp.</dd></div>
+        <div class="row"><dt>Explains</dt><dd>Every lead gets a written score: skills, city, fresher fit, pay and terms. No black box.</dd></div>
+        <div class="row"><dt>Warns</dt><dd>Fees, long bonds, WhatsApp-only offers. Shown as signs to check, with the evidence.</dd></div>
+        <div class="row"><dt>Remembers</dt><dd>Jobs you applied to never come back. Skipped ones stay hidden. Each day you see only what changed.</dd></div>
+        <div class="row"><dt>Prepares</dt><dd>Skill gaps with a two-week project each, follow-up reminders, and answers you reuse in forms.</dd></div>
+        <div class="row"><dt>Stays private</dt><dd>No account, no tracking, no cloud. Your profile and pay figures stay in a folder on your PC.</dd></div>
+      </dl>
+    </section>
+
+    <section class="sec" id="try" aria-labelledby="try-h">
+      <h2 class="t" id="try-h">Try it in a minute</h2>
+      <div class="try">
+        <div>
+          <h3>Install and run the demo</h3>
+          <div class="code">
+            <button class="copy" type="button" data-copy="#cmds" aria-label="Copy the install commands">Copy</button>
+<pre id="cmds">git clone https://github.com/KishanVyas308/JobScout
+cd JobScout
+python3 -m venv .venv &amp;&amp; . .venv/bin/activate
+pip install -e .
+jobscout demo
+jobscout scan --offline
+jobscout today</pre>
+          </div>
+        </div>
+        <div>
+          <h3>What you get</h3>
+          <div class="code" aria-label="Example output">
+<pre><span class="m">$ jobscout today</span>
+Today: 9 lead(s)
+
+ 1. [<span class="hot"> 91</span>] Associate Software Engineer
+     Nimbus Demo Systems (Ahmedabad)
+      · fresher_friendly: 20/20
+      · skills: 18/25 — 4 of 5 match
+      · city: 15/15 — Tier A
+      gaps: REST API
+
+<span class="m">$ jobscout today --show-excluded</span>
+  - Software Engineer Trainee:
+    bond of 24 months; your limit is 0</pre>
+          </div>
+        </div>
+      </div>
+      <p class="fine">Demo data is made up. Python 3.11 or newer. Not sure what to do next? Run <code>jobscout next</code>.</p>
+    </section>
+
+    <section class="sec" id="modes" aria-labelledby="modes-h">
+      <h2 class="t" id="modes-h">Fresher or switcher</h2>
+      <div class="tabs" role="tablist" aria-label="Choose a mode">
+        <button class="tab" role="tab" id="t-f" aria-controls="p-f" aria-selected="true" type="button">Fresher</button>
+        <button class="tab" role="tab" id="t-s" aria-controls="p-s" aria-selected="false" tabindex="-1" type="button">Switcher</button>
+      </div>
+      <div class="panel" role="tabpanel" id="p-f" aria-labelledby="t-f">
+        <h3>For 0 to 6 months of experience, tier-2 cities first.</h3>
+        <ul>
+          <li>Checks batch year, degree, CGPA and backlogs before you waste a click</li>
+          <li>Home city and commute first, big hubs only if you will relocate</li>
+          <li>Keeps stipend and CTC apart, and learning value counts more than pay</li>
+          <li>Flags bonds, fees and "internships" that only give a certificate</li>
+        </ul>
+      </div>
+      <div class="panel" role="tabpanel" id="p-s" aria-labelledby="t-s">
+        <h3>For people changing companies, quietly.</h3>
+        <ul>
+          <li>Hides roles below your level, so there is no step down</li>
+          <li>Matches your notice period and expected CTC</li>
+          <li>Blocks your current employer and its clients, even when only mentioned</li>
+          <li>Shows who you know there, from your own LinkedIn export, with a draft ask you send yourself</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="sec" id="wont" aria-labelledby="wont-h">
+      <h2 class="t" id="wont-h">What it will never do</h2>
+      <ul class="never">
+        <li>Apply for you</li>
+        <li>Message anyone</li>
+        <li>Log in anywhere</li>
+        <li>Solve CAPTCHAs</li>
+        <li>Scrape Naukri, LinkedIn or Indeed</li>
+      </ul>
+      <p class="status">Checked on real job boards and four Ahmedabad careers pages, but small-city coverage starts thin. It grows with the companies you add and the leads you paste. Always check a posting yourself.</p>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span>JobScout is open source, MIT licence. Example data on this page is made up.</span>
+    <a href="https://github.com/KishanVyas308/JobScout">Source on GitHub</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  // copy buttons
+  document.querySelectorAll('[data-copy]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var text = document.querySelector(b.dataset.copy).innerText;
+      var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1600); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else { fallback(); }
+      function fallback() {
+        var t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+        document.body.appendChild(t); t.select();
+        try { document.execCommand('copy'); done(); } catch (e) { b.textContent = 'Press Ctrl+C'; }
+        document.body.removeChild(t);
+      }
+    });
+  });
+  // tabs (both panels stay visible without JavaScript)
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+  function show(tab) {
+    tabs.forEach(function (t) {
+      var on = t === tab;
+      t.setAttribute('aria-selected', on);
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    });
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { show(t); });
+    t.addEventListener('keydown', function (e) {
+      var j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : null;
+      if (j === null) return;
+      var n = tabs[(j + tabs.length) % tabs.length]; n.focus(); show(n); e.preventDefault();
+    });
+  });
+  if (tabs.length) show(tabs[0]);
+})();
+</script>
+</body>
+</html>

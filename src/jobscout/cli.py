@@ -408,6 +408,63 @@ def cmd_pack(a, ctx: Ctx):
     return 1 if errs else 0
 
 
+def next_steps(ctx: Ctx) -> list[dict]:
+    """What to do now, from the user's current state. Most useful first; never more than five."""
+    steps: list[dict] = []
+
+    def add(why: str, cmd: str) -> None:
+        steps.append({"why": why, "run": cmd})
+
+    if not ctx.profile_path.exists():
+        add("Tell JobScout about you (about 3 minutes, stays on this computer)", "jobscout init")
+        add("Or look around first with made-up data (no network)", "jobscout demo && jobscout scan --offline && jobscout today")
+        return steps
+    prof = ctx.profile()
+    real = ctx.conn.execute("SELECT COUNT(*) FROM companies WHERE ats!='' AND added_via!='demo'").fetchone()[0]
+    demo = ctx.conn.execute("SELECT COUNT(*) FROM companies WHERE added_via='demo'").fetchone()[0]
+    done = ctx.conn.execute("SELECT COUNT(*) FROM runs WHERE status='done'").fetchone()[0]
+    last = ctx.conn.execute("SELECT finished FROM runs WHERE status='done' ORDER BY id DESC LIMIT 1").fetchone()
+    if not done and demo and not real:
+        add("Run the demo scan (made-up data, no network)", "jobscout scan --offline")
+    if real == 0 and demo:
+        add("You are on demo data. Add a company you want to watch", 'jobscout company add "Name" --ats greenhouse --token <board> --city Ahmedabad')
+        add("Or load companies from a CSV (name,website,careers_url,ats,ats_token,city,type,priority)", "jobscout company import my_companies.csv")
+    elif real == 0:
+        add("Add companies to watch (a careers page or a Greenhouse/Lever/Ashby board)", 'jobscout company add "Name" --careers-url https://... --ats careers --city Ahmedabad')
+        add("Or discover IT offices in your city from OpenStreetMap, then find their careers pages", "jobscout discover overpass --city Ahmedabad && jobscout discover detect")
+    if not done and real:
+        add("Run your first scan (this one becomes the baseline)", "jobscout scan")
+    elif last and (ctx.now - parse_iso(last["finished"])).total_seconds() > 20 * 3600 and real:
+        add("It has been a while: catch up on new and changed roles", "jobscout scan")
+    if done:
+        n = len(l9_action.today(ctx.conn, ctx.cfg, ctx.now, mark=False))
+        if n:
+            add(f"{n} lead(s) are waiting, each with a written score", "jobscout today")
+        else:
+            add("Nothing new matches. See what your filters removed, and why", "jobscout today --show-excluded")
+    due = [t for t in l9_action.tracker(ctx.conn, ctx.now) if t["followup_due"]]
+    if due:
+        add(f"{len(due)} follow-up(s) are due (drafts only; you send them)", "jobscout followups")
+    bad = [a for a in runner.needs_attention(ctx.conn, ctx.now) if a["paused"]]
+    if bad:
+        add(f"{len(bad)} company page(s) keep failing and are paused", "jobscout attention")
+    if done and not ctx.conn.execute("SELECT 1 FROM answers WHERE value!='' LIMIT 1").fetchone():
+        add("Save answers you type into every form (notice period, links)", "jobscout answers set notice_period \"Immediate\"")
+    if done and ctx.conn.execute("SELECT COUNT(*) FROM actions WHERE kind='skip'").fetchone()[0] >= 3:
+        add("You have skipped a few roles; see what the scorer learned", "jobscout feedback show")
+    if done and not ctx.conn.execute("SELECT 1 FROM connections LIMIT 1").fetchone() and prof["mode"] == "switcher":
+        add("Find people you know at those companies (your own LinkedIn export)", "jobscout connections Connections.csv")
+    if done:
+        add("See the whole week at a glance", "jobscout report")
+    return steps[:5]
+
+
+def cmd_next(a, ctx: Ctx):
+    steps = next_steps(ctx)
+    emit(ctx, steps, "Next:\n" + "\n".join(f"  {i}. {s['why']}\n       {s['run']}" for i, s in enumerate(steps, 1)))
+    return 0
+
+
 def cmd_serve(a, ctx: Ctx):
     import ipaddress
     from . import auth
@@ -569,13 +626,40 @@ def cmd_layer(a, ctx: Ctx):
 
 
 # ------------------------------------------------------------------ parser
+EPILOG = """\
+Start here
+  jobscout demo && jobscout scan --offline && jobscout today     try it with made-up data (no network)
+  jobscout init                                                   set up your own profile
+  jobscout next                                                   not sure what to do? ask this
+
+Every day
+  jobscout scan      collect new and changed roles from your companies (polite, cached)
+  jobscout today     the new roles worth your time, each with a written score
+  jobscout apply <id> | skip <id> --reason wrong_stack | snooze <id>
+
+Paste anything
+  pbpaste | jobscout paste           WhatsApp / Telegram / placement-cell text becomes a scored lead
+  jobscout import-email alert.eml    saved job-alert emails (links are never opened)
+
+Learn more
+  jobscout doctor    every host this tool may contact, and proof none needs a key
+  jobscout gaps      the skills your good-fit roles ask for that you lack, with a two-week project each
+  jobscout serve     the same thing in a browser, on localhost only
+"""
+
+
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="jobscout", description="Local-first job-lead finder for software freshers in India.")
+    p = argparse.ArgumentParser(
+        prog="jobscout", description="Local-first job-lead finder for software freshers in India. No account, no API key, nothing leaves your computer.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=EPILOG)
     p.add_argument("--home", help="data folder (default ~/.jobscout or $JOBSCOUT_HOME)")
     p.add_argument("--json", action="store_true", help="machine-readable output")
     p.add_argument("--now", help=argparse.SUPPRESS)
     p.add_argument("--version", action="version", version=f"jobscout {__version__}")
-    sp = p.add_subparsers(dest="cmd", required=True)
+    sp = p.add_subparsers(dest="cmd", required=True, metavar="command")
+
+    sp.add_parser("next", help="not sure what to do? this tells you, based on where you are").set_defaults(fn=cmd_next)
 
     s = sp.add_parser("init", help="onboarding wizard -> profile.yaml")
     s.add_argument("--demo", action="store_true", help="write the synthetic demo profile")
