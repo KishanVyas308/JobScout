@@ -17,7 +17,7 @@ from urllib.parse import urlparse
 import yaml
 from flask import Flask, Response, abort, flash, g, redirect, render_template, request, url_for
 
-from .. import auth, paste as paste_mod, service
+from .. import auth, paste as paste_mod, profile_import, service
 from ..config import load_config, utcnow
 from ..db import connect
 from ..layers import l0_profile, l9_action
@@ -25,7 +25,7 @@ from ..packs import CityDB
 from ..scheduler import runner
 
 LOOPBACK = {"127.0.0.1", "localhost", "[::1]", "::1"}
-OPEN_WITHOUT_PROFILE = {"setup", "demo", "static"}
+OPEN_WITHOUT_PROFILE = {"setup", "demo", "static", "import_json", "profile_prompt"}
 
 
 def create_app(home: Path, now_fn=None, allowed_hosts: tuple[str, ...] = ()) -> Flask:
@@ -218,7 +218,8 @@ def create_app(home: Path, now_fn=None, allowed_hosts: tuple[str, ...] = ()) -> 
     # ------------------------------------------------------------------ Setup / Settings
     def form_context(p: dict) -> dict:
         cities = sorted(CityDB.load().cities)
-        return {"p": p, "cities": cities, "families": l0_profile.ROLE_FAMILIES, "types": l0_profile.COMPANY_TYPES,
+        return {"prompt": profile_import.build_prompt(), "json_text": "", "json_errors": [], "json_warnings": [],
+                "p": p, "cities": cities, "families": l0_profile.ROLE_FAMILIES, "types": l0_profile.COMPANY_TYPES,
                 "breakers": l0_profile.DEAL_BREAKERS, "degrees": l0_profile.DEGREES,
                 "skills_text": ", ".join(f"{s['name']}:{s['level']}" for s in p["skills"]),
                 "depth_text": ", ".join(f"{k}:{v}" for k, v in p["switcher"]["skills_depth"].items())}
@@ -240,6 +241,33 @@ def create_app(home: Path, now_fn=None, allowed_hosts: tuple[str, ...] = ()) -> 
                 flash(str(e))
                 existing = l0_profile.normalise_profile({**existing, "mode": request.form.get("mode", "fresher")})
         return render_template("setup.html", editing=editing, **form_context(existing))
+
+    @app.get("/profile-prompt.txt")
+    def profile_prompt():
+        return Response(profile_import.build_prompt(), mimetype="text/plain",
+                        headers={"Content-Disposition": 'attachment; filename="jobscout-profile-prompt.txt"'})
+
+    @app.post("/setup/json")
+    def import_json():
+        """Smart setup: a JSON profile written by an AI (or by hand), pasted or uploaded. Nothing is saved unless it is valid."""
+        text = request.form.get("json_text", "")
+        up = request.files.get("file")
+        if up and up.filename:
+            text = up.read(profile_import.MAX_CHARS + 1).decode("utf-8-sig", errors="replace")
+        editing = profile_path.exists()
+        res = profile_import.parse_profile(text)
+        if res["errors"]:
+            existing = profile() if editing else l0_profile.normalise_profile({})
+            ctx = form_context(existing)
+            ctx.update(json_text=text[:profile_import.MAX_CHARS], json_errors=res["errors"], json_warnings=res["warnings"])
+            return render_template("setup.html", editing=editing, **ctx)
+        l0_profile.save_profile(profile_path, res["profile"])
+        runner.evaluate_all(g.conn, res["profile"], CityDB.load(), g.cfg, g.now)
+        g.conn.commit()
+        flash("Profile imported" + (" and scores updated." if editing else ". Next, add a company or press Scan now."))
+        for w in res["warnings"][:5]:
+            flash(f"Note ({w['path'] or 'profile'}): {w['message']}")
+        return redirect(url_for("today" if editing else "add"))
 
     @app.post("/demo")
     def demo():

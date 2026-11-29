@@ -1,0 +1,110 @@
+{
+  "mode": "switcher",
+  "education": {
+    "degree": "BE/BTech",
+    "stream": "Computer Engineering",
+    "graduation_year": 2026,
+    "cgpa": 7.8,
+    "backlogs": 0
+  },
+  "experience": {
+    "internship_months": 2,
+    "work_months": 0
+  },
+  "targets": {
+    "role_families": [
+      "backend",
+      "fullstack",
+      "qa"
+    ]
+  },
+  "skills": [
+    {
+      "name": "Python",
+      "level": "project"
+    },
+    {
+      "name": "Django",
+      "level": "project"
+    },
+    {
+      "name": "SQL",
+      "level": "comfortable"
+    },
+    {
+      "name": "React",
+      "level": "learning"
+    }
+  ],
+  "grow_into": [
+    "Docker",
+    "AWS"
+  ],
+  "projects": [
+    {
+      "name": "Library Manager",
+      "skills": [
+        "Python",
+        "Django",
+        "SQL"
+      ],
+      "url": "https://github.com/yourname/library-manager"
+    }
+  ],
+  "github": "yourname",
+  "certifications": [],
+  "location": {
+    "home_city": "Ahmedabad",
+    "accepted_cities": [
+      "Gandhinagar"
+    ],
+    "include_hubs": true
+  },
+  "relocation": {
+    "willing": true,
+    "conditions": ""
+  },
+  "pay": {
+    "min_stipend_monthly": 10000,
+    "min_ctc_annual": 240000,
+    "learning_over_pay": false
+  },
+  "bond": {
+    "max_months": 0
+  },
+  "company_types": [
+    "product",
+    "startup"
+  ],
+  "deal_breakers": [
+    "night_shift",
+    "us_hours",
+    "contract_only"
+  ],
+  "remote": {
+    "opt_in": false
+  },
+  "blocklist": [],
+  "switcher": {
+    "years_experience": 4,
+    "level": "mid",
+    "skills_depth": {
+      "Python": 4,
+      "Django": 4,
+      "AWS": 2
+    },
+    "current_ctc": {
+      "fixed": 1400000,
+      "variable": 100000,
+      "esop": null
+    },
+    "expected_ctc_annual": 1800000,
+    "notice_days": 60,
+    "buyout_possible": false,
+    "current_employer": "Current Company Pvt Ltd",
+    "employer_blocklist": [
+      "Its Biggest Client"
+    ],
+    "discreet": true
+  }
+}

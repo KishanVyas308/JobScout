@@ -1,6 +1,26 @@
 {% extends "base.html" %}{% block body %}
 <h1>{% if editing %}Your settings{% else %}Let's set you up{% endif %}</h1>
 <p class="sub">{% if editing %}Change anything and save. Scores update straight away.{% else %}About three minutes. Everything stays on this computer.{% endif %}</p>
+{% if not discreet %}<div class="card smart" id="smart">
+<h2>Fastest: let an AI fill this in from your resume</h2>
+<p class="mut">Works with ChatGPT, Claude, Gemini or any chatbot. Your details go to the chatbot you choose, not to JobScout; JobScout never sends anything anywhere.</p>
+<ol class="how">
+<li><b>Copy the prompt below</b> and paste it into a chatbot. Attach or paste your resume if you have one.</li>
+<li><b>Answer its questions.</b> It asks only what your resume did not say, then ends with one block of JSON.</li>
+<li><b>Paste that JSON here</b> (the whole reply is fine) or upload it as a file.</li>
+</ol>
+<label for="prompt">The prompt <small>Click inside, press Ctrl+A (⌘A on Mac) then Ctrl+C (⌘C), or <a href="{{ url_for('profile_prompt') }}" download>download it as a text file</a></small></label>
+<textarea id="prompt" class="promptbox" readonly rows="12">{{ prompt }}</textarea>
+<form method="post" action="{{ url_for('import_json') }}" enctype="multipart/form-data"><input type="hidden" name="_token" value="{{ token }}">
+{% if json_errors %}<div class="problems" role="alert"><b>Nothing was saved. Please fix {{ json_errors|length }} thing{{ '' if json_errors|length == 1 else 's' }}:</b><ul>{% for e in json_errors %}<li>{% if e.path %}<code>{{ e.path }}</code>: {% endif %}{{ e.message }}</li>{% endfor %}</ul>
+<p class="mut">Fix it in the text below, or ask the chatbot: "Please fix the JSON using these messages", then paste again.</p></div>{% endif %}
+{% if json_warnings %}<div class="notes"><b>Notes</b><ul>{% for w in json_warnings %}<li>{% if w.path %}<code>{{ w.path }}</code>: {% endif %}{{ w.message }}</li>{% endfor %}</ul></div>{% endif %}
+<label for="json_text">The JSON from the chatbot</label>
+<textarea id="json_text" name="json_text" rows="8" placeholder='Paste it here. It starts with {"mode": ...'>{{ json_text }}</textarea>
+<label for="jfile">or upload a .json file</label><input type="file" id="jfile" name="file" accept=".json,.txt,application/json">
+<p><button class="primary">{% if editing %}Replace my settings with this{% else %}Import this profile{% endif %}</button></p></form>
+</div>
+<div class="card"><h2>Or fill it in yourself</h2><p class="mut">The form below takes about three minutes. Either way, you can change anything later in Settings.</p></div>{% endif %}
 {% if not editing %}<div class="card"><b>Just looking?</b> <span class="mut">Try it with made-up data first. Nothing is fetched from the internet.</span>
 <form method="post" action="{{ url_for('demo') }}"><input type="hidden" name="_token" value="{{ token }}"><p><button>Try with demo data</button></p></form></div>{% endif %}
 <form method="post" action="{{ url_for('settings' if editing else 'setup') }}"><input type="hidden" name="_token" value="{{ token }}">

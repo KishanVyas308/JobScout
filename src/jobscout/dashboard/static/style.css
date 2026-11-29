@@ -1,8 +1,7 @@
 /* Same look as the website: warm paper, near-black ink, lime. No external fonts, no images, no JavaScript. */
-:root{--paper:#F6F4EE;--card:#FCFBF7;--ink:#1D1E1A;--mute:#5E5F56;--line:#DAD7CB;--accent:#D8F25A;--accent-ink:#1D1E1A;--limed:#8FB414;--limet:#566F00;--ok:#1F7A4D;--warn:#9A5B00;--warnbg:#FFF4DC;--bad:#A12D2D;
+:root{color-scheme:only light;--paper:#FFFFFF;--band:#F6F4EE;--card:#FCFBF7;--ink:#1D1E1A;--mute:#5E5F56;--line:#DAD7CB;--accent:#D8F25A;--accent-ink:#1D1E1A;--limed:#8FB414;--limet:#566F00;--ok:#1F7A4D;--warn:#9A5B00;--warnbg:#FFF4DC;--bad:#A12D2D;
   --sans:"Avenir Next","Segoe UI Variable Display","Segoe UI",Roboto,system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
   --serif:"Iowan Old Style","Charter","Palatino Linotype",Georgia,serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
-@media(prefers-color-scheme:dark){:root{--paper:#12140F;--card:#1B1E16;--ink:#ECEDE4;--mute:#A4A698;--line:#2D3124;--limet:#B8DC4E;--warn:#F0B34A;--warnbg:#2B2412;--ok:#5CC48C;--bad:#F08A8A}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 1.02rem/1.55 var(--sans)}
 a{color:inherit}
@@ -101,6 +100,14 @@ th{font-size:.82rem;color:var(--mute)}
 code{font-family:var(--mono);font-size:.88em;background:#0001;padding:.1rem .3rem;border-radius:.25rem}
 
 @media(max-width:680px){.top .wrap{display:grid;grid-template-columns:1fr auto;gap:.5rem}.nav{order:3;grid-column:1 / -1}.lead{grid-template-columns:1fr}.score{grid-row:auto;width:auto;height:auto;padding:.5rem .9rem;justify-self:start;grid-template-columns:auto auto;gap:.4rem}.actions{grid-column:1}.grid2,.grid3{grid-template-columns:1fr}.rrow{grid-template-columns:1fr 5.8rem}.rrow .bar,.rrow span.why{grid-column:1 / -1}.rrow em{grid-column:2}}
+.smart{border-color:var(--ink)}
+.how{margin:.4rem 0 1rem 1.2rem;padding:0}.how li{margin:.35rem 0}
+.promptbox{font:400 .82rem/1.5 var(--mono);background:var(--band);min-height:14rem;max-height:22rem;resize:vertical}
+.problems{background:#FFF1F0;border:2px solid var(--bad);color:#6B1F1F;border-radius:.6rem;padding:.8rem 1rem;margin:.8rem 0;font-family:var(--sans)}
+.problems ul,.notes ul{margin:.4rem 0 .4rem 1.1rem;padding:0}.problems li,.notes li{margin:.25rem 0}
+.notes{background:var(--warnbg);color:var(--warn);border-radius:.6rem;padding:.7rem 1rem;margin:.8rem 0;font-family:var(--sans);font-size:.92rem}
+.problems code,.notes code{font-size:.85em;background:#0001;padding:.05rem .3rem;border-radius:.2rem}
+input[type=file]{width:100%;padding:.55rem;border-style:dashed}
 /* score bars: classes, not inline styles, because the page's security policy forbids inline styles */
 .w0{width:0%}
 .w5{width:5%}

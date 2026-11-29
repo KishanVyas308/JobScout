@@ -15,7 +15,7 @@ from urllib.parse import urlparse
 
 from werkzeug.serving import make_server
 
-from . import __version__, service, gaps as gaps_mod, packcheck, referrals, report as report_mod, demo as demo_mod, digest as digest_mod, discovery, emailimport, guards, paste as paste_mod
+from . import __version__, profile_import, service, gaps as gaps_mod, packcheck, referrals, report as report_mod, demo as demo_mod, digest as digest_mod, discovery, emailimport, guards, paste as paste_mod
 from .config import data_dir, home_dir, iso, load_config, parse_iso, utcnow
 from .db import connect
 from .layers import l0_profile, l3_normalise, l5_filters, l6_scoring, l9_action, l10_feedback
@@ -68,6 +68,21 @@ def upsert_company(conn: sqlite3.Connection, row: dict, via: str) -> bool:
 
 # ------------------------------------------------------------------ commands
 def cmd_init(a, ctx: Ctx):
+    if a.from_json:
+        text = sys.stdin.read() if a.from_json == "-" else Path(a.from_json).read_text(encoding="utf-8-sig")
+        res = profile_import.parse_profile(text)
+        for e in res["errors"]:
+            print(f"error  {e['path'] or 'profile'}: {e['message']}", file=sys.stderr)
+        for w in res["warnings"]:
+            print(f"note   {w['path'] or 'profile'}: {w['message']}", file=sys.stderr)
+        if res["errors"]:
+            print("Nothing was saved.", file=sys.stderr)
+            return 2
+        if not a.check:
+            l0_profile.save_profile(ctx.profile_path, res["profile"])
+        emit(ctx, {"valid": True, "saved": not a.check, "notes": len(res["warnings"])},
+             f"Profile is valid ({len(res['warnings'])} note(s))." + ("" if a.check else f" Saved to {ctx.profile_path}."))
+        return 0
     if a.demo:
         p = demo_mod.install_profile(ctx.home, force=True)
         emit(ctx, {"profile": str(p)}, f"Demo (synthetic) profile written to {p}")
@@ -83,6 +98,11 @@ def cmd_init(a, ctx: Ctx):
         return 2
     l0_profile.save_profile(ctx.profile_path, data)
     emit(ctx, {"profile": str(ctx.profile_path)}, f"Saved {ctx.profile_path} (private; edit it any time).")
+    return 0
+
+
+def cmd_profile_prompt(a, ctx: Ctx):
+    print(profile_import.build_prompt())
     return 0
 
 
@@ -742,7 +762,11 @@ def build_parser() -> argparse.ArgumentParser:
     s = sp.add_parser("init", help="onboarding wizard -> profile.yaml")
     s.add_argument("--demo", action="store_true", help="write the synthetic demo profile")
     s.add_argument("--from-file", help="load answers from a YAML file instead of asking")
+    s.add_argument("--from-json", help="import a JSON profile (a file path, or - for stdin), e.g. one written by an AI chatbot")
+    s.add_argument("--check", action="store_true", help="with --from-json: only validate, do not save")
     s.set_defaults(fn=cmd_init)
+
+    sp.add_parser("profile-prompt", help="print the prompt that makes an AI chatbot write your profile JSON (pipe to pbcopy)").set_defaults(fn=cmd_profile_prompt)
 
     s = sp.add_parser("demo", help="load synthetic demo data (works offline)")
     s.add_argument("--day", type=int, choices=(1, 2), default=1, help="1 = first snapshot, 2 = the next day's changes")

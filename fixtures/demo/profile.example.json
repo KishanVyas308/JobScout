@@ -1,0 +1,89 @@
+{
+  "mode": "fresher",
+  "education": {
+    "degree": "BE/BTech",
+    "stream": "Computer Engineering",
+    "graduation_year": 2026,
+    "cgpa": 7.8,
+    "backlogs": 0
+  },
+  "experience": {
+    "internship_months": 2,
+    "work_months": 0
+  },
+  "targets": {
+    "role_families": [
+      "backend",
+      "fullstack",
+      "qa"
+    ]
+  },
+  "skills": [
+    {
+      "name": "Python",
+      "level": "project"
+    },
+    {
+      "name": "Django",
+      "level": "project"
+    },
+    {
+      "name": "SQL",
+      "level": "comfortable"
+    },
+    {
+      "name": "React",
+      "level": "learning"
+    }
+  ],
+  "grow_into": [
+    "Docker",
+    "AWS"
+  ],
+  "projects": [
+    {
+      "name": "Library Manager",
+      "skills": [
+        "Python",
+        "Django",
+        "SQL"
+      ],
+      "url": "https://github.com/yourname/library-manager"
+    }
+  ],
+  "github": "yourname",
+  "certifications": [],
+  "location": {
+    "home_city": "Ahmedabad",
+    "accepted_cities": [
+      "Gandhinagar",
+      "Vadodara"
+    ],
+    "include_hubs": true
+  },
+  "relocation": {
+    "willing": false,
+    "conditions": ""
+  },
+  "pay": {
+    "min_stipend_monthly": 10000,
+    "min_ctc_annual": 240000,
+    "learning_over_pay": false
+  },
+  "bond": {
+    "max_months": 0
+  },
+  "company_types": [
+    "product",
+    "startup"
+  ],
+  "deal_breakers": [
+    "night_shift",
+    "us_hours",
+    "contract_only"
+  ],
+  "remote": {
+    "opt_in": false
+  },
+  "blocklist": []
+}

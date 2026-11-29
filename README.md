@@ -60,7 +60,9 @@ Lost at any point? Run **`jobscout next`**. It looks at where you are and tells 
 
 > **Everything below can be done in the app.** Run `jobscout`; the first screen is the setup form, **Add** takes a pasted link, and **Scan now** is in the top corner. The commands are for people who like a terminal.
 
-**1. Tell it about you.** About 3 minutes; the answers stay in `~/.jobscout/profile.yaml`, which you can edit any time.
+**1. Tell it about you.** The fastest way: let an AI do the typing. Open the app's setup page (`jobscout`), copy the prompt at the top, give it to ChatGPT, Claude or Gemini with your resume, answer its questions, and paste the JSON it returns. JobScout checks every field, fixes common spelling slips and tells you exactly what to correct; nothing is saved until it is valid. In a terminal: `jobscout profile-prompt | pbcopy`, then `jobscout init --from-json profile.json`. Details and the full field list: [docs/profile-json.md](docs/profile-json.md). Or fill in the form yourself; either way it takes about 3 minutes.
+
+Manual alternative, in the terminal: the answers stay in `~/.jobscout/profile.yaml`, which you can edit any time.
 ```bash
 jobscout init
 ```
@@ -114,6 +116,7 @@ Or use **Add → Paste a job post** in the app (`jobscout`).
 | I want to… | Run |
 |---|---|
 | Use buttons instead of commands | `jobscout` (opens the app in your browser) |
+| Set up from my resume with an AI | open `jobscout`, copy the prompt, paste the JSON back (or `jobscout profile-prompt`) |
 | Know what to do next | `jobscout next` |
 | See today's best leads | `jobscout today` |
 | Understand one score | `jobscout explain <id>` |
@@ -172,7 +175,7 @@ Apply for you. Send messages or emails. Fill forms. Log in anywhere. Solve CAPTC
 
 ## How well does it work? (honest status)
 
-Version 0.6. 260+ offline tests pass. The table is what has actually been tried.
+Version 0.7. 290+ offline tests pass. The table is what has actually been tried.
 
 | | Status |
 |---|---|

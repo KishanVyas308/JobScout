@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0
+- **Smart setup.** The setup page now starts with a ready-to-copy **prompt for any AI chatbot**. It interviews you (or reads your resume and asks only what is missing) about everything JobScout can use, and returns one JSON profile. Paste that reply (or upload a `.json` file) and JobScout validates every field, tidies common slips ("B.Tech", "Full-Stack", "₹10,000", "Baroda"), explains each problem by field name, and saves nothing until the profile is valid. Also in the terminal: `jobscout profile-prompt` and `jobscout init --from-json FILE` (`--check` to validate only). Docs: `docs/profile-json.md`, generated from the same code as the prompt.
+- **White theme only, everywhere.** The app no longer follows the system dark mode; it matches the website.
+
 ## 0.6.4
 - **New logo.** A scout's magnifier whose lens shows itemised score bars: it says "scout" and "shows its working", and it stays readable as a tiny tab icon (below 48px it switches to a bolder two-bar version). Replaces the plain "J" tile. Used on the website, the 404 page, the app header and tab icon, the README, the web manifest icons and the social-preview image. Vector sources: `site/logo.svg` (full) and `site/favicon.svg` (small sizes).
 - The app now has a proper tab icon. In discreet mode it shows no logo and no icon.
