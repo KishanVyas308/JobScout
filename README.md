@@ -1,3 +1,4 @@
+<p align="center"><img src="site/logo.svg" width="84" height="84" alt="JobScout logo"></p>
 <h1 align="center">JobScout</h1>
 <p align="center"><b>Job leads that show their working.</b></p>
 <p align="center">

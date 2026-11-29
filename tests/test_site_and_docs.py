@@ -160,3 +160,59 @@ def test_repo_has_one_copy_of_each_skill_and_no_tool_noise():
     for f in (ROOT / ".claude" / "agents").glob("*.md"):
         for ref in re.findall(r"(?:\.claude/)?skills/[\w-]+(?:\.md|/SKILL\.md)", f.read_text()):
             assert ref.startswith(".claude/skills/") and (ROOT / ref).exists(), (f.name, ref)
+
+
+# ---------------------------------------------------------------- the logo
+def _svg_body(path):
+    import xml.dom.minidom
+    text = path.read_text()
+    xml.dom.minidom.parseString(text)                      # must be valid XML
+    return text[text.index(">") + 1: text.rindex("</svg>")]
+
+
+def test_logo_files_are_valid_svg_in_the_brand_colours():
+    for name in ("logo.svg", "favicon.svg"):
+        body = (SITE_DIR / name).read_text()
+        assert "#D8F25A" in body and "#1D1E1A" in body and "viewBox=\"0 0 64 64\"" in body, name
+    assert "aria-label=\"JobScout logo\"" in (SITE_DIR / "logo.svg").read_text()
+    # three score bars at full size, two bolder ones for tiny sizes
+    assert (SITE_DIR / "logo.svg").read_text().count("<rect") == 4 and (SITE_DIR / "favicon.svg").read_text().count("<rect") == 3
+
+
+def test_one_logo_everywhere_the_inline_copies_match_the_source_file():
+    small = _svg_body(SITE_DIR / "favicon.svg")
+    assert small in SITE, "website header logo drifted from site/favicon.svg"
+    assert small in (SITE_DIR / "404.html").read_text()
+    app = ROOT / "src" / "jobscout" / "dashboard"
+    assert small in (app / "templates" / "base.html").read_text()
+    assert (app / "static" / "favicon.svg").read_text() == (SITE_DIR / "favicon.svg").read_text()
+    assert "site/logo.svg" in README
+
+
+def test_raster_icons_are_the_right_sizes():
+    def size(path):
+        b = path.read_bytes()
+        return int.from_bytes(b[16:20], "big"), int.from_bytes(b[20:24], "big")
+    assert size(SITE_DIR / "icon-512.png") == (512, 512) and size(SITE_DIR / "icon-192.png") == (192, 192)
+    assert size(SITE_DIR / "apple-touch-icon.png") == (180, 180)
+    ico = (SITE_DIR / "favicon.ico").read_bytes()
+    count = int.from_bytes(ico[4:6], "little")
+    sizes = {ico[6 + 16 * i] or 256 for i in range(count)}
+    assert {16, 32, 48} <= sizes
+
+
+def test_app_shows_the_logo_and_tab_icon_but_not_in_discreet_mode(tmp_path):
+    from conftest import T0
+    from jobscout.cli import main
+    from jobscout.dashboard.app import create_app
+    h = tmp_path / "h"
+    main(["--home", str(h), "demo"]); main(["--home", str(h), "scan", "--offline"])
+    c = create_app(h, now_fn=lambda: T0).test_client()
+    page = c.get("/").get_data(as_text=True)
+    assert 'class="logo"' in page and 'rel="icon"' in page and c.get("/static/favicon.svg").status_code == 200
+    sw = tmp_path / "s"
+    main(["--home", str(sw), "demo", "--mode", "switcher"])
+    prof = sw / "profile.yaml"
+    prof.write_text(prof.read_text().replace("discreet: false", "discreet: true"))
+    neutral = create_app(sw, now_fn=lambda: T0).test_client().get("/").get_data(as_text=True)
+    assert 'class="logo"' not in neutral and 'rel="icon"' not in neutral and "<svg" not in neutral

@@ -18,7 +18,7 @@ h2{font-size:1.35rem;font-weight:700;margin:0 0 .6rem}
 .top{border-bottom:2px solid var(--ink);background:var(--paper);position:sticky;top:0;z-index:5}
 .top .wrap{display:flex;align-items:center;gap:1rem;padding:.7rem 0;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:.5rem;font:800 1.15rem/1 var(--sans);letter-spacing:-.02em;text-decoration:none;margin-right:.6rem}
-.brand i{width:1.4rem;height:1.4rem;border-radius:.4rem;background:var(--accent);border:2px solid var(--ink)}
+
 .nav{display:flex;gap:.25rem;flex:1;flex-wrap:wrap}
 .nav a{font:700 .95rem/1 var(--sans);text-decoration:none;padding:.55rem .85rem;border-radius:99px}
 .nav a:hover{background:#0001}
@@ -126,3 +126,4 @@ code{font-family:var(--mono);font-size:.88em;background:#0001;padding:.1rem .3re
 .checkline label{margin:0}
 .actions select{width:auto;min-width:8.5rem}
 .actions button,.btn{white-space:nowrap}
+.brand .logo{width:1.7rem;height:1.7rem;flex:none;display:block}

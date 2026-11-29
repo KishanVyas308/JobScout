@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.4
+- **New logo.** A scout's magnifier whose lens shows itemised score bars: it says "scout" and "shows its working", and it stays readable as a tiny tab icon (below 48px it switches to a bolder two-bar version). Replaces the plain "J" tile. Used on the website, the 404 page, the app header and tab icon, the README, the web manifest icons and the social-preview image. Vector sources: `site/logo.svg` (full) and `site/favicon.svg` (small sizes).
+- The app now has a proper tab icon. In discreet mode it shows no logo and no icon.
+
 ## 0.6.3
 - **Fixed: `jobscout` crashed with "Address already in use" when port 8765 was taken, and still opened your browser on whatever app owned that port.** Now: if a JobScout is already running there, it opens that one instead of starting a second; if another program has the port, it quietly uses the next free port and tells you; the browser opens only after the server has really started. With an explicit `--port` that is busy, it stops with a clear message and a suggestion. Startup messages show immediately even when output is logged.
 

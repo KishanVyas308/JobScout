@@ -57,8 +57,7 @@ a{color:inherit}
 .top{border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.15rem 0}
 .brand{display:flex;align-items:center;gap:.6rem;font:800 1.35rem/1 var(--sans);letter-spacing:-.04em;text-decoration:none}
-.mark{width:1.75rem;height:1.75rem;border-radius:.45rem;background:var(--lime);border:2px solid var(--ink);position:relative}
-.mark::after{content:"";position:absolute;left:.62rem;top:.28rem;width:.34rem;height:.7rem;border:solid var(--ink);border-width:0 .2rem .2rem 0;border-radius:0 0 .35rem 0}
+.mark{width:1.9rem;height:1.9rem;flex:none;display:block}
 .nav{display:flex;gap:1.9rem;font:500 .98rem/1 var(--sans)}
 .nav a{text-decoration:none;padding:.4rem 0;border-bottom:2px solid transparent}
 .nav a:hover{border-color:var(--limed)}
@@ -230,7 +229,7 @@ footer a:hover{border-color:var(--ink)}
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="/" aria-label="JobScout home"><span class="mark" aria-hidden="true"></span>JobScout</a>
+    <a class="brand" href="/" aria-label="JobScout home"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect x="2" y="2" width="60" height="60" rx="12" fill="#D8F25A" stroke="#1D1E1A" stroke-width="4"/><circle cx="26" cy="26" r="14.5" fill="none" stroke="#1D1E1A" stroke-width="7"/><path d="M38 38 51.5 51.5" stroke="#1D1E1A" stroke-width="9" stroke-linecap="round"/><g fill="#1D1E1A"><rect x="19.8" y="20.7" width="8" height="3.6" rx="1.8"/><rect x="19.8" y="27.7" width="5" height="3.6" rx="1.8"/></g></svg>JobScout</a>
     <nav class="nav" aria-label="Main">
       <a href="#does">What it does</a>
       <a href="#try">Try it</a>
