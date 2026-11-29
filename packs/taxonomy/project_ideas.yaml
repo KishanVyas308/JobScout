@@ -1,0 +1,199 @@
+# Two-week project ideas per skill gap. Original, generic, and meant to be finished by one person.
+# `builds_on` lists skills that make the project easier; the planner prefers a base you already have.
+projects:
+  Docker:
+    title: Containerise a two-service app
+    builds_on: [Python, Node.js, Java, Django, Flask]
+    week1: Write a Dockerfile for an app you already built (multi-stage, non-root user, .dockerignore). Run it with docker run and env vars.
+    week2: Add a database with docker compose, a healthcheck and a volume. Document `docker compose up` in the README.
+    deliverable: Repo with Dockerfile, compose file and a README showing the two commands to run it.
+    interview_line: I containerised my project with multi-stage builds and compose, and can explain image layers and volumes.
+  AWS:
+    title: Deploy a small app on the AWS free tier
+    builds_on: [Python, Node.js, Docker, Linux]
+    week1: Deploy a static site to S3 and a small API to an EC2 instance behind a security group. Note every setting you changed.
+    week2: Add an RDS or DynamoDB table, IAM role with least privilege, and a billing alarm. Tear it all down and write what it cost.
+    deliverable: A short write-up with architecture diagram and the exact steps, plus a teardown checklist.
+    interview_line: I deployed and tore down an app on AWS with least-privilege IAM and a billing alarm.
+  Kubernetes:
+    title: Run an app on a local cluster
+    builds_on: [Docker, Linux]
+    week1: Install kind or minikube. Deploy your container with a Deployment and Service; scale it and watch a rolling update.
+    week2: Add a ConfigMap, Secret, readiness probe and an Ingress. Break a pod on purpose and show it recover.
+    deliverable: A manifests folder and a README with the commands and what you observed.
+    interview_line: I ran a rolling update and self-healing demo on a local Kubernetes cluster.
+  Terraform:
+    title: Provision infrastructure as code
+    builds_on: [AWS, Docker, Linux]
+    week1: Learn plan/apply/destroy with a local provider, then create one cloud resource with variables and outputs.
+    week2: Split into modules, add remote-style state notes and a destroy script. Document drift and how you fixed it.
+    deliverable: A repo with a module, variables, outputs and a README explaining plan versus apply.
+    interview_line: I wrote reusable Terraform modules and can explain state and drift.
+  React:
+    title: A small data-driven React app
+    builds_on: [JavaScript, HTML, CSS]
+    week1: Build a list and detail view from a public JSON file with components, props and state. Routing between pages.
+    week2: Add forms with validation, loading and error states, and deploy it as a static site. Write three component tests.
+    deliverable: A deployed app, source on GitHub, and a README with screenshots.
+    interview_line: I built and tested a React app with routing, forms and error handling.
+  TypeScript:
+    title: Port a small JavaScript project to TypeScript
+    builds_on: [JavaScript, React, Node.js]
+    week1: Add tsconfig, convert utilities and types incrementally, turn on strict mode.
+    week2: Type your API responses, add generics where they help, and fix every `any`.
+    deliverable: The converted repo with strict mode on and a note on three bugs the compiler found.
+    interview_line: I migrated a project to strict TypeScript and can explain generics and type narrowing.
+  Node.js:
+    title: A REST API with auth and tests
+    builds_on: [JavaScript, SQL]
+    week1: Build CRUD endpoints with Express and a database, with input validation and consistent error responses.
+    week2: Add token-based auth, rate limiting, request logging and integration tests. Document with a Postman collection.
+    deliverable: An API repo with tests, a collection and a README listing endpoints.
+    interview_line: I built a tested REST API with auth and validation in Node.js.
+  Express:
+    title: A REST API with Express
+    builds_on: [JavaScript, Node.js]
+    week1: CRUD routes, middleware for validation and errors.
+    week2: Auth, pagination and tests; document the endpoints.
+    deliverable: Repo with tests and README.
+    interview_line: I can structure an Express API with middleware, validation and tests.
+  MongoDB:
+    title: Model and query a document database
+    builds_on: [Node.js, Python, JavaScript]
+    week1: Model a blog or shop in collections, with embedding versus referencing decisions written down.
+    week2: Write aggregation pipelines, add indexes and show the query plan before and after.
+    deliverable: A repo with the schema notes, queries and index results.
+    interview_line: I modelled data in MongoDB and used indexes and aggregation with measured results.
+  PostgreSQL:
+    title: Design and tune a relational schema
+    builds_on: [SQL, Python, Django]
+    week1: Design a normalised schema for a small domain, with constraints and migrations. Load 100k generated rows.
+    week2: Write joins and window queries, add indexes and compare EXPLAIN output before and after.
+    deliverable: Schema, migrations and a write-up of two queries you sped up.
+    interview_line: I tuned queries with indexes and EXPLAIN on a schema I designed.
+  MySQL:
+    title: Design and tune a relational schema
+    builds_on: [SQL, PHP, Python]
+    week1: Normalised schema with constraints and a seed script.
+    week2: Joins, indexes and EXPLAIN comparisons; document two optimisations.
+    deliverable: Schema, seed and write-up.
+    interview_line: I designed a MySQL schema and improved queries using indexes.
+  SQL:
+    title: Analyse a public dataset with SQL
+    builds_on: [Python, Excel]
+    week1: Load a CSV into SQLite or PostgreSQL; answer 15 questions with joins, group by and subqueries.
+    week2: Use window functions and CTEs for 5 harder questions; publish queries with the answers.
+    deliverable: A repo of queries and a short findings summary.
+    interview_line: I answer analytical questions in SQL using joins, CTEs and window functions.
+  "REST API":
+    title: Design a documented REST API
+    builds_on: [Python, Node.js, Java, Django, Flask]
+    week1: Define resources and status codes first, then implement CRUD with validation.
+    week2: Add pagination, versioning, auth and an OpenAPI description; write contract tests.
+    deliverable: API repo with OpenAPI file and tests.
+    interview_line: I design REST APIs with consistent status codes, pagination and contract tests.
+  FastAPI:
+    title: A typed API with FastAPI
+    builds_on: [Python, REST API]
+    week1: Pydantic models, path and query params, dependency injection, a database layer.
+    week2: Background task, auth, pytest tests and a Docker image.
+    deliverable: Repo with tests and auto-generated docs screenshot.
+    interview_line: I built and tested a FastAPI service with dependency injection and validation.
+  Django:
+    title: A Django app with auth and tests
+    builds_on: [Python, SQL, HTML]
+    week1: Models, migrations, admin and class-based views for a small product.
+    week2: Auth, permissions, a REST endpoint, and tests with fixtures; deploy notes.
+    deliverable: Repo with tests and a README.
+    interview_line: I built a Django app with auth, permissions and tests.
+  Java:
+    title: A command-line app with clean OOP and tests
+    builds_on: [OOP, Data Structures]
+    week1: Model a library or bank domain with interfaces and inheritance; use collections properly.
+    week2: Add file persistence, exceptions, JUnit tests and a build file.
+    deliverable: Repo with tests and class diagram.
+    interview_line: I can explain my OOP design choices and tested it with JUnit.
+  Spring Boot:
+    title: A REST service with Spring Boot
+    builds_on: [Java, SQL, REST API]
+    week1: Controllers, services and repositories over a relational database.
+    week2: Validation, exception handling, security basics and integration tests.
+    deliverable: Repo with tests and API docs.
+    interview_line: I built a layered Spring Boot service with validation and tests.
+  Selenium:
+    title: An automated UI test suite
+    builds_on: [Python, Java, Manual Testing]
+    week1: Automate five user flows on a public demo site with the page-object pattern and explicit waits.
+    week2: Add data-driven tests, a report, and run them in CI. Record flaky tests and how you fixed them.
+    deliverable: Test repo with report output and a README.
+    interview_line: I wrote a page-object Selenium suite with reports and fixed flaky tests.
+  Manual Testing:
+    title: Test a public web app and write the evidence
+    builds_on: [Postman]
+    week1: Write test cases from requirements, run them, log five good bug reports with steps and screenshots.
+    week2: Add a test plan, a traceability table and exploratory-session notes.
+    deliverable: A document set on GitHub.
+    interview_line: I write clear test cases and bug reports with reproducible steps.
+  Flutter:
+    title: A small cross-platform app
+    builds_on: [Java, Kotlin, JavaScript]
+    week1: Layouts, state management and navigation for a 3-screen app.
+    week2: Local storage, an HTTP API, error states and a release build.
+    deliverable: Repo plus a screen recording.
+    interview_line: I shipped a Flutter app with state management and an API.
+  Kafka:
+    title: A producer and consumer pipeline
+    builds_on: [Java, Python, Docker]
+    week1: Run Kafka with compose, write a producer and a consumer group, observe partitions and offsets.
+    week2: Add failure handling (retries, dead-letter topic) and idempotent processing; write what you learned about ordering.
+    deliverable: Repo with compose file and README.
+    interview_line: I built a consumer-group pipeline and handled retries and ordering.
+  Git:
+    title: Practise a real Git workflow
+    builds_on: []
+    week1: Branching, rebasing, resolving conflicts and writing good commits on a practice repo.
+    week2: Open and review pull requests with a friend, tag a release and write a CHANGELOG.
+    deliverable: A repo with a clean history and a reviewed pull request.
+    interview_line: I use branches, rebases and pull-request review daily.
+  CI/CD:
+    title: Add CI to an existing project
+    builds_on: [Git, Docker]
+    week1: A pipeline that lints, tests and builds on each push.
+    week2: Add caching, a build artifact, and a deploy step to a free host with a manual approval.
+    deliverable: Working pipeline config and a status badge.
+    interview_line: I set up CI with tests, caching and a gated deploy.
+  Data Structures:
+    title: A DSA practice log with implementations
+    builds_on: [Python, Java]
+    week1: Implement array, linked list, stack, queue and hash map from scratch with tests; solve 10 problems and note complexity.
+    week2: Trees, graphs and sorting; solve 15 more problems, write each approach in your own words.
+    deliverable: Repo of implementations, tests and a complexity table.
+    interview_line: I implemented core structures from scratch and can state time and space complexity.
+  OOP:
+    title: Refactor a script into clean objects
+    builds_on: [Python, Java]
+    week1: Take a messy script, identify entities, split responsibilities, apply encapsulation.
+    week2: Add interfaces, polymorphism and tests; write down the design trade-offs.
+    deliverable: Before/after repo with a short design note.
+    interview_line: I can justify an object design and show a refactor with tests.
+  Linux:
+    title: Run and automate a Linux box
+    builds_on: []
+    week1: Use a VM or WSL and cover users, permissions, processes, systemd services and logs.
+    week2: Write shell scripts for backup and cron, harden SSH, document each step.
+    deliverable: A runbook on GitHub.
+    interview_line: I administer a Linux VM, services and cron jobs and wrote a runbook.
+  Pandas:
+    title: A data-cleaning notebook with findings
+    builds_on: [Python, SQL, Excel]
+    week1: Clean a messy public CSV, handle missing values and types, and validate with assertions.
+    week2: Group, merge and chart; write three findings and the limits of the data.
+    deliverable: A notebook and short write-up.
+    interview_line: I clean and analyse real messy data with pandas and state its limits.
+  "Power BI":
+    title: A dashboard from a public dataset
+    builds_on: [SQL, Excel]
+    week1: Model tables and relationships, create five measures.
+    week2: Build a two-page report with filters and a one-paragraph insight summary.
+    deliverable: A screenshot set and a published-file description.
+    interview_line: I built a dashboard with a clear data model and measures.

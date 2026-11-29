@@ -13,10 +13,10 @@ from pathlib import Path
 
 from urllib.parse import urlparse
 
-from . import __version__, referrals, demo as demo_mod, digest as digest_mod, discovery, emailimport, guards, paste as paste_mod
+from . import __version__, gaps as gaps_mod, packcheck, referrals, report as report_mod, demo as demo_mod, digest as digest_mod, discovery, emailimport, guards, paste as paste_mod
 from .config import data_dir, home_dir, iso, load_config, parse_iso, utcnow
 from .db import connect
-from .layers import l0_profile, l3_normalise, l5_filters, l6_scoring, l9_action
+from .layers import l0_profile, l3_normalise, l5_filters, l6_scoring, l9_action, l10_feedback
 from .net import Fetcher
 from .packs import CityDB, Taxonomy, read_company_csv
 from .scheduler import runner
@@ -158,9 +158,21 @@ def cmd_today(a, ctx: Ctx):
 
 def cmd_explain(a, ctx: Ctx):
     d = l9_action.explain_lead(ctx.conn, l9_action.resolve(ctx.conn, a.id))
+    if a.rephrase:
+        from .extras import ollama      # optional extra: loopback only, never changes the score
+        try:
+            d["rephrased"] = ollama.rephrase(d["title"], d.get("company", ""), d.get("why", []), a.model, a.ollama_url)
+        except (ollama.LocalModelUnavailable, ValueError) as e:
+            d["rephrased"] = None
+            d["rephrase_error"] = str(e)
     text = [f"{d['title']} — {d.get('company', '')}  score {d.get('score')}  status {d['status']}",
             "passed hard filters" if d["passed_filters"] else "EXCLUDED: " + "; ".join(d["exclusions"])]
     text += ["  " + w for w in d.get("why", [])]
+    if a.rephrase:
+        text += ["", "  In plain words (local model, optional; the score above is unchanged): " + d["rephrased"]
+                 if d.get("rephrased") else f"  (rephrase unavailable: {d.get('rephrase_error')})"]
+    if d.get("readiness") is not None:
+        text += [f"  readiness: you already have {d['readiness']}% of the listed skills"]
     text += [f"  sign to check: {t['label']} — {t['evidence']}" for t in d.get("trust", [])]
     text += [f"  history: {e['at'][:10]} {e['event']} {e['detail']}" for e in d["events"]]
     emit(ctx, d, "\n".join(text))
@@ -303,6 +315,97 @@ def cmd_import(a, ctx: Ctx):
                 z.extract(name, ctx.home)
     emit(ctx, {"imported": a.file}, f"Imported {a.file} into {ctx.home}")
     return 0
+
+
+def cmd_feedback(a, ctx: Ctx):
+    prof = ctx.profile()
+    if a.feedback_cmd == "reset":
+        l10_feedback.reset(ctx.conn, iso(ctx.now))
+        from .scheduler.runner import evaluate_all
+        evaluate_all(ctx.conn, prof, CityDB.load(), ctx.cfg, ctx.now)
+        ctx.conn.commit()
+        emit(ctx, {"reset": True}, "Feedback forgotten: scores no longer include anything learned before now.")
+        return 0
+    fb = l10_feedback.learn(ctx.conn, prof)
+    sug = l10_feedback.suggestions(fb, prof)
+    out = {"enabled": ctx.cfg["feedback"]["enabled"], **l10_feedback.summary(fb), "suggestions": sug}
+    lines = [f"Feedback is {'on' if out['enabled'] else 'OFF (config feedback.enabled)'}. Needs {l10_feedback.MIN_NEG}+ skips of one kind "
+             f"({l10_feedback.MIN_POS}+ saves) before it moves a score; effect is capped at {l10_feedback.CAP_NEG}..+{l10_feedback.CAP_POS}.",
+             f"Skips so far (since last reset): {out['skip_reasons'] or 'none'}"]
+    for k, v in out["learned_against"].items():
+        lines.append(f"  scoring down {k}: " + ", ".join(f"{x} ({n})" for x, n in v))
+    for k, v in out["learned_toward"].items():
+        lines.append(f"  scoring up {k}: " + ", ".join(f"{x} ({n})" for x, n in v))
+    lines += ["", "Suggested filter edits (never applied automatically; edit profile.yaml yourself):"] + \
+        [f"  - {s['message']}" for s in sug] if sug else ["", "No filter changes suggested."]
+    emit(ctx, out, "\n".join(lines))
+    return 0
+
+
+def cmd_rescore(a, ctx: Ctx):
+    from .scheduler.runner import evaluate_all
+    n = evaluate_all(ctx.conn, ctx.profile(), CityDB.load(), ctx.cfg, ctx.now)
+    ctx.conn.commit()
+    emit(ctx, {"rescored": n}, f"Re-scored {n} open roles with your current profile and feedback.")
+    return 0
+
+
+def cmd_gaps(a, ctx: Ctx):
+    r = gaps_mod.gap_report(ctx.conn, ctx.profile(), ctx.cfg, a.top)
+    L = [f"Skill gaps across {r['leads_considered']} good-fit open roles (weighted by score):"]
+    for g in r["gaps"]:
+        L.append(f"\n{g['skill']} — in {g['leads']} role(s), e.g. " + "; ".join(g["examples"][:2]))
+        p = g["plan"]
+        if p:
+            L += [f"  Two-week project: {p['title']}  ({p['note']})", f"    Week 1: {p['week1']}", f"    Week 2: {p['week2']}",
+                  f"    Deliverable: {p['deliverable']}", f"    Say in interviews: {p['interview_line']}"]
+        else:
+            L.append("  (no project idea bundled for this skill yet; contributions welcome)")
+    emit(ctx, r, "\n".join(L) if r["gaps"] else "No skill gaps found in your good-fit roles (or no roles yet).")
+    return 0
+
+
+def cmd_projects(a, ctx: Ctx):
+    d = l9_action.explain_lead(ctx.conn, l9_action.resolve(ctx.conn, a.id))
+    norm = json.loads(ctx.conn.execute("SELECT data FROM jobs WHERE fingerprint=?", (d["fingerprint"],)).fetchone()["data"])
+    m = gaps_mod.project_map(norm, ctx.profile())
+    emit(ctx, {**m, "readiness": d.get("readiness")},
+         "\n".join([f"Readiness: {d.get('readiness')}% of listed skills" if d.get("readiness") is not None else "No skills listed in this posting."]
+                    + [f"  {s}: shown in {', '.join(p)}" for s, p in m["covered_by_projects"].items()]
+                    + [f"  {s}: not shown in any of your projects" for s in m["not_shown_in_any_project"]]))
+    return 0
+
+
+def cmd_resume_check(a, ctx: Ctx):
+    text = Path(a.file).read_text(errors="replace")
+    r = gaps_mod.resume_check(text, ctx.conn, ctx.profile(), ctx.cfg)
+    k = [x for x in r if x.startswith(("you_list", "wanted"))]
+    emit(ctx, r, "\n".join(f"{x.replace('_', ' ')}:\n  " + (", ".join(r[x]) or "(none)") for x in k) + "\n\n" + r["note"])
+    return 0
+
+
+def cmd_report(a, ctx: Ctx):
+    prof = ctx.profile()
+    if prof["mode"] == "switcher" and prof["switcher"].get("discreet") and not a.force:
+        print("Discreet mode is on: no report file is written (use --force).", file=sys.stderr)
+        return 2
+    r = report_mod.write(ctx.conn, ctx.cfg, ctx.now, Path(a.out) if a.out else ctx.home / "digests", a.days)
+    emit(ctx, r["data"] | {"files": {"markdown": r["markdown"], "html": r["html"]}},
+         report_mod.markdown(r["data"]) + f"\nWrote {r['markdown']} and {r['html']}")
+    return 0
+
+
+def cmd_pack(a, ctx: Ctx):
+    if a.paths:
+        paths = [Path(p) for p in a.paths]
+        paths = [f for p in paths for f in (p.rglob("*") if p.is_dir() else [p])]
+    else:
+        paths = list((data_dir() / "packs").rglob("*"))
+    paths = [p for p in paths if p.suffix in (".yaml", ".csv")]
+    errs = packcheck.check(paths)
+    emit(ctx, {"files": len(paths), "errors": errs},
+         (f"{len(paths)} file(s) checked: " + ("OK" if not errs else f"{len(errs)} problem(s)")) + "".join(f"\n  - {e}" for e in errs))
+    return 1 if errs else 0
 
 
 def cmd_serve(a, ctx: Ctx):
@@ -502,6 +605,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sp.add_parser("explain", help="score breakdown, filters and history for one lead")
     s.add_argument("id")
+    s.add_argument("--rephrase", action="store_true", help="OPTIONAL: plain-words version from a local Ollama model (never changes the score)")
+    s.add_argument("--model", default="llama3.2")
+    s.add_argument("--ollama-url", default="http://127.0.0.1:11434")
     s.set_defaults(fn=cmd_explain)
 
     for k in ("apply", "save"):
@@ -561,6 +667,31 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--allow-host", action="append", help="extra Host header to accept (private-network mode)")
     s.add_argument("--port", type=int, default=8765)
     s.set_defaults(fn=cmd_serve)
+    s = sp.add_parser("feedback", help="what your skips and saves have taught the scorer; filter suggestions; reset")
+    fb = s.add_subparsers(dest="feedback_cmd", required=True)
+    fb.add_parser("show")
+    fb.add_parser("reset")
+    s.set_defaults(fn=cmd_feedback)
+    sp.add_parser("rescore", help="re-run filters and scoring now (after editing profile.yaml or acting on leads)").set_defaults(fn=cmd_rescore)
+    s = sp.add_parser("gaps", help="most common skill gaps in your good-fit roles, each with a two-week project")
+    s.add_argument("--top", type=int, default=5)
+    s.set_defaults(fn=cmd_gaps)
+    s = sp.add_parser("projects", help="which of your projects supports which requirement of a lead")
+    s.add_argument("id")
+    s.set_defaults(fn=cmd_projects)
+    s = sp.add_parser("resume-check", help="keywords your resume lacks vs your profile and your leads (never rewrites it)")
+    s.add_argument("file", help="plain-text or markdown resume")
+    s.set_defaults(fn=cmd_resume_check)
+    s = sp.add_parser("report", help="weekly report from your own data (Markdown + HTML)")
+    s.add_argument("--days", type=int, default=7)
+    s.add_argument("--out")
+    s.add_argument("--force", action="store_true", help="write even in discreet mode")
+    s.set_defaults(fn=cmd_report)
+    s = sp.add_parser("pack", help="contributors: validate city packs, company CSVs and the taxonomy")
+    ps = s.add_subparsers(dest="pack_cmd", required=True)
+    pc = ps.add_parser("check")
+    pc.add_argument("paths", nargs="*", help="files or folders (default: the bundled packs)")
+    s.set_defaults(fn=cmd_pack)
     s = sp.add_parser("set-password", help="set a local dashboard password (needed for private-network mode)")
     s.add_argument("--stdin", action="store_true", help="read the password from stdin (for scripts)")
     s.set_defaults(fn=cmd_set_password)

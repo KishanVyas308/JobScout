@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from ..config import iso, parse_iso
-from ..layers import l3_normalise, l4_identity, l5_filters, l6_scoring, l7_trust
+from ..layers import l3_normalise, l4_identity, l5_filters, l6_scoring, l7_trust, l10_feedback
 from ..net import OfflineMiss
 from ..packs import CityDB, Taxonomy
 from ..sources import ADAPTERS
@@ -101,10 +101,13 @@ def ingest_company(conn, company: dict, collected, adapter_name: str, run_id: in
 def evaluate_all(conn: sqlite3.Connection, profile: dict, cities: CityDB, cfg: dict, now: datetime) -> int:
     """Re-run filters, scoring and trust for every open job (cheap, and picks up profile edits)."""
     n = 0
+    fb = l10_feedback.learn(conn, profile) if cfg.get("feedback", {}).get("enabled", True) else None
     for r in conn.execute("SELECT * FROM jobs WHERE status='open'").fetchall():
         norm = json.loads(r["data"])
         excl, warn = l5_filters.apply_filters(norm, profile, cities, cfg)
         br = l6_scoring.score_job(norm, profile, cities, cfg, now, r["first_seen"])
+        br["adjustments"] = l10_feedback.adjust(norm, fb)
+        br["score"] = max(0, min(100, br["score"] + sum(a["points"] for a in br["adjustments"])))
         trust = l7_trust.trust_signs(norm, r["first_seen"], now, l4_identity.repost_count(conn, r["fingerprint"]))
         conn.execute(
             "INSERT INTO evaluations(fingerprint,score,passed,exclusions,warnings,breakdown,trust,evaluated_at) "

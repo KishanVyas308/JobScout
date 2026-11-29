@@ -203,4 +203,6 @@ def explain(breakdown: dict) -> list[str]:
     lines = []
     for name, c in sorted(breakdown["components"].items(), key=lambda kv: -kv[1]["points"]):
         lines.append(f"{name}: {c['points']:.0f}/{c['weight']} — {c['reason']}")
+    for a in breakdown.get("adjustments", []):
+        lines.append(f"{a['label']}: {a['points']:+d} — {a['reason']}")
     return lines

@@ -91,6 +91,15 @@ def suppression(conn, job: sqlite3.Row, score: int, cfg: dict, now: datetime) ->
     return False, "", None
 
 
+def readiness(norm: dict, br: dict) -> int | None:
+    """Share of the listed skills you already have (growth skills do not count). None when the posting lists none."""
+    total = len(norm["skills"])
+    if not total:
+        return None
+    have = sum(1 for m in br["matched_skills"] if "grow into" not in m)
+    return round(100 * have / total)
+
+
 # ------------------------------------------------------------------ Today
 def _lead_dict(r: sqlite3.Row, norm: dict, ev: sqlite3.Row, note: str | None, reappeared: bool) -> dict:
     br = json.loads(ev["breakdown"])
@@ -101,7 +110,7 @@ def _lead_dict(r: sqlite3.Row, norm: dict, ev: sqlite3.Row, note: str | None, re
         "why": explain(br), "matched_skills": br["matched_skills"], "gaps": br["gaps"],
         "warnings": json.loads(ev["warnings"]), "trust": json.loads(ev["trust"]),
         "first_seen": r["first_seen"], "note": note, "reappeared": reappeared,
-        "stipend": norm["stipend"], "ctc": norm["ctc"], "via": r["source"], "referrals": [],
+        "stipend": norm["stipend"], "ctc": norm["ctc"], "via": r["source"], "referrals": [], "readiness": readiness(norm, br),
     }
 
 

@@ -12,3 +12,4 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: pytest -q          # fully offline: fixtures only, no network access is needed or used
       - run: jobscout --home ./.ci-home doctor
+      - run: jobscout pack check          # validates city packs, company CSVs and the taxonomy

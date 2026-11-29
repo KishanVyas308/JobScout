@@ -39,6 +39,7 @@ DEFAULTS: dict = {
         "switcher_stretch_years": 2.0,     # a role may ask this many years more than you have
         "switcher_pay_tolerance": 0.9,     # stated pay must reach this share of your expected CTC
     },
+    "feedback": {"enabled": True},
     "scoring": {
         "min_score": 40,
         "strong_score": 80,

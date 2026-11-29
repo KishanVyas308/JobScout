@@ -187,6 +187,19 @@ def create_app(home: Path, now_fn=None, allowed_hosts: tuple[str, ...] = ()) -> 
         rows = g.conn.execute("SELECT name,ats,ats_token,city,type,priority,added_via,fail_count FROM companies ORDER BY name").fetchall()
         return render_template("companies.html", rows=rows, adapters=list(runner.ADAPTERS))
 
+    @app.get("/gaps")
+    def gaps():
+        from .. import gaps as gaps_mod
+        return render_template("gaps.html", r=gaps_mod.gap_report(g.conn, profile(), g.cfg, 8))
+
+    @app.get("/feedback")
+    def feedback():
+        from ..layers import l10_feedback
+        prof = profile()
+        fb = l10_feedback.learn(g.conn, prof)
+        return render_template("feedback.html", s=l10_feedback.summary(fb), sug=l10_feedback.suggestions(fb, prof),
+                               enabled=g.cfg["feedback"]["enabled"])
+
     @app.get("/attention")
     def attention():
         return render_template("attention.html", rows=runner.needs_attention(g.conn, g.now))

@@ -58,6 +58,9 @@ CREATE TABLE IF NOT EXISTS connections(
   id INTEGER PRIMARY KEY, name TEXT, company TEXT, ncompany TEXT, position TEXT, email TEXT, connected_on TEXT
 );
 CREATE INDEX IF NOT EXISTS conn_co ON connections(ncompany);
+CREATE TABLE IF NOT EXISTS meta(
+  key TEXT PRIMARY KEY, value TEXT
+);
 CREATE TABLE IF NOT EXISTS answers(
   key TEXT PRIMARY KEY, value TEXT, updated_at TEXT
 );

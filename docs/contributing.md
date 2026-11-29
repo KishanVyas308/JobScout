@@ -30,5 +30,15 @@ Add a test case to `tests/test_normalise.py` for each new alias.
 Use `.claude/skills/write-adapter/SKILL.md` (or `skills/write-adapter.md`): source card from `docs/sources/_TEMPLATE.md`, a fixture, the adapter
 (exact `hosts`), registration in `sources/__init__.py`, and tests. `tests/test_guards.py` must stay green.
 
+## Check your pack before opening a pull request
+```bash
+jobscout pack check                      # the bundled packs
+jobscout pack check my_companies.csv     # your file(s) or folder
+```
+It validates required fields, duplicate names and alias collisions, known ATS names, URL schemes, and rejects contact details and unsourced prices. CI runs it too.
+
+## Add a skill project idea
+`packs/taxonomy/project_ideas.yaml`: one entry per taxonomy skill with `title`, `builds_on`, `week1`, `week2`, `deliverable`, `interview_line`. Write original, finishable, honest plans; `pack check` verifies the shape.
+
 ## Add a normaliser rule
 Add the failing case to `tests/test_normalise.py` first (real phrasing from postings, with company details removed).

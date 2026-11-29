@@ -16,6 +16,11 @@ def _norm(s: str) -> str:
 
 
 # ---------------------------------------------------------------- cities
+def skill_key(s: str) -> str:
+    """Like _norm, but keeps + # . so that C, C++, C# and .NET stay distinct skills."""
+    return re.sub(r"[^a-z0-9+#.]+", " ", (s or "").lower()).strip()
+
+
 @dataclass
 class CityDB:
     cities: dict[str, dict] = field(default_factory=dict)     # canonical name -> record
@@ -113,7 +118,7 @@ class Taxonomy:
         for name, meta in t.skills.items():
             aliases = {name, *(meta or {}).get("aliases", [])}
             for a in aliases:
-                t._canon[_norm(a)] = name
+                t._canon[skill_key(a)] = name
             if name in AMBIGUOUS_NAMES:      # plain English words: only match via explicit aliases
                 aliases.discard(name)
             alts = "|".join(re.escape(a) for a in sorted(aliases, key=len, reverse=True))
@@ -123,7 +128,7 @@ class Taxonomy:
         return t
 
     def canon(self, name: str) -> str:
-        return self._canon.get(_norm(name), name.strip())
+        return self._canon.get(skill_key(name), name.strip())
 
     def extract(self, text: str) -> list[str]:
         return [name for name, rx in self._alias_re if rx.search(text)]

@@ -3,7 +3,7 @@ name: skill-gap-plan
 description: Turn the gaps in good-fit leads into a two-week project plan. Use when the user wants to close skill gaps.
 ---
 # Skill-gap plan
-Automated gap reports arrive in Phase 4; this skill works from current output.
-1. `jobscout today --json` and `--show-excluded`: count the most common entries in `gaps`.
-2. For the top one or two gaps, propose a **two-week project** that uses the gap skill on top of a skill the user already has (check `profile.yaml` only to read skill levels). Give day-by-day milestones, a deliverable the user can put on GitHub, and the one sentence they can say in an interview.
-3. Do not invent resources or certifications; say if you are unsure. Never rewrite their resume.
+1. `jobscout gaps --top 3 --json`: the most common gaps across good-fit roles, each with a bundled two-week project (week 1, week 2, deliverable, an interview line).
+2. `jobscout projects <id>` shows which of the user's projects already support a lead's requirements and which do not.
+3. Adapt the bundled plan to the user's real schedule and existing skills; never invent resources or certifications, and never claim a skill the user does not have. Gaps with no bundled idea: say so and propose one, marked as your suggestion.
+4. `jobscout resume-check <file>` shows missing keywords. It never rewrites the resume; add a keyword only if it is true.
