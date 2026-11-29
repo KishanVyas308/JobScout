@@ -43,8 +43,8 @@ def parse_experience(title: str, text: str = "") -> dict:
         level = "intern"
     elif re.search(r"\b(trainee|freshers?|apprentice)\b", tl) or re.search(r"\bGET\b", title):
         level = "fresher"
-    elif re.search(r"\b(sr\.?|senior)\b|\bsde[- ]?(?:3|iii)\b|\b(lead|principal|staff|architect|manager|head)\b", tl):
-        level = "lead" if re.search(r"\b(lead|principal|staff|architect|manager|head)\b", tl) else "senior"
+    elif re.search(r"\b(sr\.?|senior)\b|\bsde[- ]?(?:3|iii)\b|\b(lead|principal|staff|architect|head|director|vp)\b|\bmanager\b", tl):
+        level = "lead" if re.search(r"\b(lead|principal|staff|architect|head|director|vp)\b|engineering manager", tl) else "senior"
     elif re.search(r"\bsde[- ]?(?:2|ii)\b|software engineer[- ]?(?:2|ii)\b", tl):
         level = "mid"
     elif re.search(r"\b(junior|jr\.?|associate)\b|\bsde[- ]?(?:1|i)\b|software engineer[- ]?(?:1|i)\b", tl):
@@ -78,6 +78,7 @@ _PAY_RE = re.compile(
     """,
     re.I | re.X,
 )
+_FOREIGN_CCY = re.compile(r"\$|\busd\b|\bus\$|\beur\b|€|£|\bgbp\b|\bcad\b|\baud\b|\bsgd\b|\baed\b|\bchf\b|\bsek\b|\bnzd\b|\bmxn\b|\bbrl\b", re.I)
 _FEE_WORDS = re.compile(r"fee|deposit|registration|refundable|kit|security amount|charges", re.I)
 
 
@@ -97,7 +98,13 @@ def parse_pay(text: str, is_intern: bool = False) -> list[dict]:
         if not (cur or ua or ub or per):
             continue
         window = low[max(0, m.start() - 40): m.end() + 40]
-        if _FEE_WORDS.search(window):
+        if _FEE_WORDS.search(window) or _FOREIGN_CCY.search(window):
+            continue          # fees are not pay; dollar/euro/pound salaries must never be read as rupees
+        unit = (ua or ub or "").lower()
+        wl0 = window.lower()
+        if unit == "k" and not cur and not per and not re.search(r"stipend|salary|ctc|inr|rupee", wl0):
+            continue          # "401k", "earn up to 45K": a bare k without a rupee sign or a pay period is not Indian pay
+        if re.search(r"401\s*\(?k\)?", wl0):
             continue
         ma = _MULT.get((ua or ub or "").lower(), 1)
         mb = _MULT.get((ub or ua or "").lower(), 1)
@@ -203,9 +210,16 @@ def parse_bond(text: str) -> dict:
     if re.search(r"\bno (?:service )?(?:bond|agreement)\b|\bbond[- ]free\b|without (?:a )?bond", low):
         pass
     else:
-        for m in re.finditer(r"(?:service (?:agreement|bond|contract)|\bbond\b|minimum (?:commitment|tenure)|lock[- ]in)", low):
+        for m in re.finditer(r"\bservice (?:agreement|bond|contract)s?\b|\bbond\b|\bminimum (?:commitment|tenure)\b|\block[- ]in(?: period)?\b", low):
             ctx = low[max(0, m.start() - 60): m.end() + 70]
             d = re.search(r"(\d+(?:\.\d+)?)\s*[- ]?\s*(years?|yrs?|months?)", ctx)
+            kind = m.group(0)
+            if not d:
+                # commercial copy ("service agreements with customers", "bond market") is not an employee bond
+                employee_ctx = re.search(r"\b(sign|candidates?|employees?|selected|training|joining|stay|serve)\b", ctx)
+                business_ctx = re.search(r"\b(customers?|merchants?|clients?|vendors?|businesses|market|issuance)\b", ctx)
+                if kind.startswith(("minimum", "lock")) or not employee_ctx or business_ctx:
+                    continue
             out["has_bond"] = True
             if d:
                 n = float(d[1])
@@ -219,17 +233,28 @@ def parse_bond(text: str) -> dict:
 
 
 # ------------------------------------------------------------------ work mode
-def parse_work_mode(text: str) -> dict:
+_STRONG_REMOTE = re.compile(r"work from home|\bwfh\b|fully remote|100% remote|remote[- ]first|remote[- ](?:role|position|job|opportunity)|"
+                            r"(?:this|the) (?:role|position|job) is remote", re.I)
+_NOT_REMOTE = re.compile(r"not (?:open to |a |available as |offering )?remote|no remote|isn'?t remote|on-?site only", re.I)
+
+
+def parse_work_mode(text: str, header: str = "") -> dict:
+    """header = location/title, where a bare 'remote' is meaningful. In the body, 'remote' only counts when it
+    describes the role itself ('fully remote', 'work from home'), not 'collaborate with remote teams'."""
     low = (text or "").lower()
+    head = (header or "").lower()
     days = None
     m = re.search(r"(\d)\s*days?\s*(?:a week|/\s*week|per week)?\s*(?:in|from|at)\s*(?:the\s*)?office", low) or re.search(
         r"(\d)\s*days?\s*(?:wfo|onsite|on-site)", low
     )
     if m:
         days = int(m[1])
-    if "hybrid" in low or days in (1, 2, 3, 4):
+    negated = bool(_NOT_REMOTE.search(low))
+    if "hybrid" in low or "hybrid" in head or days in (1, 2, 3, 4):
         mode = "hybrid"
-    elif re.search(r"work from home|\bwfh\b|fully remote|100% remote|remote[- ]first|\bremote\b", low) and not re.search(r"no remote|not remote", low):
+    elif re.search(r"\bremote\b|work from home|\bwfh\b", head) and not negated:
+        mode = "remote"
+    elif _STRONG_REMOTE.search(low) and not negated:
         mode = "remote"
     elif re.search(r"work from office|\bwfo\b|on-?site|in[- ]office|office[- ]based", low):
         mode = "onsite"
@@ -254,6 +279,12 @@ def text_signals(title: str, text: str) -> dict:
     }
 
 
+_FOREIGN_REGION = re.compile(
+    r"\b(us|u\.s\.|usa|united states|north america|canada|uk|united kingdom|europe|emea|germany|france|spain|ireland|netherlands|"
+    r"singapore|australia|brazil|latam|latin america|mexico|japan|china|london|new york|san francisco|seattle|chicago|toronto|dublin|"
+    r"berlin|paris|sydney|tokyo|cdmx)\b", re.I)
+
+
 # ------------------------------------------------------------------ the whole job
 def normalise_job(raw: dict, company: dict, cities: CityDB, tax: Taxonomy) -> dict:
     """raw: {title, location, description, ...} -> structured dict stored with the job."""
@@ -262,7 +293,7 @@ def normalise_job(raw: dict, company: dict, cities: CityDB, tax: Taxonomy) -> di
     loc = raw.get("location", "") or ""
     blob = f"{title}\n{desc}"
     c = cities.resolve(loc) if loc else {"cities": [], "micro_markets": [], "remote": False}
-    if not c["cities"] and company.get("city") and not c["remote"]:
+    if not c["cities"] and company.get("city") and not c["remote"] and not loc.strip():
         # careers pages often omit the city; fall back to the company's own city, flagged as inferred
         c = {**cities.resolve(company["city"]), "inferred": True}
     exp = parse_experience(title, desc)
@@ -270,10 +301,11 @@ def normalise_job(raw: dict, company: dict, cities: CityDB, tax: Taxonomy) -> di
     pays = parse_pay(blob, is_intern)
     stipend = next((p for p in pays if p["kind"] == "stipend"), None)
     ctc = next((p for p in pays if p["kind"] == "ctc"), None)
-    mode = parse_work_mode(f"{loc}\n{blob}")
+    mode = parse_work_mode(desc, header=f"{loc}\n{title}")
     if c["remote"] and mode["mode"] == "unspecified":
         mode["mode"] = "remote"
     sig = text_signals(title, desc)
+    foreign = bool(re.search(_FOREIGN_REGION, loc) and not re.search(r"\bindia\b", loc, re.I))
     return {
         "title": title,
         "company": company.get("name", ""),
@@ -284,6 +316,7 @@ def normalise_job(raw: dict, company: dict, cities: CityDB, tax: Taxonomy) -> di
         "micro_markets": c["micro_markets"],
         "city_inferred": bool(c.get("inferred")),
         "remote": bool(c["remote"] or mode["mode"] == "remote"),
+        "foreign_region": foreign,           # location text names another country/region (not India)
         "work_mode": mode,
         "exp": exp,
         "stipend": stipend,

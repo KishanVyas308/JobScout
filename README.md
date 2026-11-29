@@ -147,16 +147,16 @@ Expect coverage in Ahmedabad, Vadodara or Surat to build up over days and weeks,
 * **Readiness and gap numbers inherit the taxonomy's limits:** a skill the taxonomy does not know is invisible to them.
 
 * **Switcher mode has never been used by a real switcher.** Level mapping (SDE-1/2/3, "Associate", "Senior") and the notice/pay rules are tested on synthetic postings; real postings are messier. Level is inferred from the title and years, not from the job description's seniority.
-* **Remotive and RemoteOK:** response shapes are from memory, never fetched; their terms were not re-read.
 * **The private-network dashboard mode has been tested only with Flask's test client**, not over a real network. It is plain HTTP.
 
 * **The dashboard has been exercised only through Flask's test client and one `curl`, not by a person in a browser.** Layout, mobile view and accessibility are unchecked.
 * **Paste and email parsing are heuristics tuned on a few synthetic posts.** Expect misses on real WhatsApp text; the company name is the weakest field (you can supply it with `--company`). An alert digest with unusual formatting falls back to one lead per email.
 * **Overpass and homepage detection have never run against the live services**; they are tested on synthetic responses and the cache. OpenStreetMap data is © OpenStreetMap contributors (ODbL); keep that attribution if you share it.
 
-* **No live request has been made to Greenhouse, Lever or Ashby.** Endpoint shapes come from public documentation as I knew it; the fixtures are
-  synthetic. Run one real board end-to-end and compare against `docs/sources/*.md` before trusting a parser.
-* Terms of use and rate limits for each source are linked in the source cards but **were not re-read**.
+* **Live-verified once (2026-11-29), on one real public board each:** Greenhouse (692 roles), Lever (159), Ashby (22), Remotive (8 kept) and RemoteOK (4 kept) answered and parsed. That run found and fixed 8 defects the synthetic fixtures could not show (dollar pay read as rupees, company home city stamped on foreign roles, response truncation at 5 MB, false bond and remote detection, region-locked remote passing, bare "401k"/"45K" read as pay, "Manager" read as 8+ years). It is **one snapshot, not ongoing monitoring**: boards change, and a different company's postings may expose other parser gaps.
+* **Still never run live:** the careers-page adapter, Overpass, homepage ATS detection, and the Ollama extra. No India-based small-company board was tested; the boards used are global product companies.
+* **Fresher fit on real data is unproven:** the live boards had almost no entry-level engineering roles in India, so the fresher Today list was empty on them. The fresher path is exercised only on synthetic data.
+* Terms: the documentation pages for the five API sources were read on 2026-11-29 (quoted in the source cards); this is not legal advice. Remotive and RemoteOK require attribution and forbid republishing, so **do not share digests that contain their leads**.
 * Greenhouse/Lever/Ashby are common in startups and product firms; **many small Indian companies use none of them**, which is why the careers-page
   adapter exists. Zoho Recruit, Keka, Darwinbox and Workday endpoints are not researched yet.
 * The percentage ↔ CGPA conversion (×9.5) is an approximation and is labelled as such.

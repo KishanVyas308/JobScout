@@ -130,6 +130,22 @@ def test_documented_api_skips_robots(tmp_path):
     assert [c.full_url for c in op.calls] == [url]
 
 
+def test_oversized_response_is_refused_not_truncated_or_cached(tmp_path, monkeypatch):
+    import jobscout.net as net
+    monkeypatch.setattr(net, "MAX_BYTES", 100)
+
+    class Big(FakeResp):
+        def read(self, n=-1):
+            return self._b[:n] if n and n > 0 else self._b
+
+    url = "https://boards-api.greenhouse.io/v1/boards/x/jobs"
+    op = lambda req, timeout=None: Big("x" * 500)
+    f = Fetcher(tmp_path / "c", {"boards-api.greenhouse.io"}, opener=op, min_interval=0, sleep=lambda s: None)
+    with pytest.raises(FetchError, match="truncated"):
+        f.get(url, documented_api=True)
+    assert f.read_cache(url) is None                      # a partial body must never be cached
+
+
 def test_response_is_cached(tmp_path):
     url = "https://boards-api.greenhouse.io/v1/boards/x/jobs"
     f, op = mk(tmp_path, {url: '{"a":1}'})

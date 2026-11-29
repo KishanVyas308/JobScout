@@ -22,7 +22,7 @@ from urllib.robotparser import RobotFileParser
 
 from .config import USER_AGENT
 
-MAX_BYTES = 5_000_000
+MAX_BYTES = 30_000_000   # real boards with full descriptions exceed 5 MB; bigger than this is refused, never truncated
 
 
 class NetError(Exception):
@@ -151,9 +151,11 @@ class Fetcher:
             try:
                 with self._opener(req, timeout=self.timeout) as r:
                     status = getattr(r, "status", 200)
-                    body = r.read(MAX_BYTES).decode("utf-8", errors="replace")
-                    return status, body
-            except HostNotAllowed:
+                    raw = r.read(MAX_BYTES + 1)
+                    if len(raw) > MAX_BYTES:
+                        raise FetchError(f"{url}: response larger than {MAX_BYTES // 1_000_000} MB; refusing to use a truncated copy")
+                    return status, raw.decode("utf-8", errors="replace")
+            except (HostNotAllowed, FetchError):
                 raise
             except urllib.error.HTTPError as e:
                 if e.code in (429,) or e.code >= 500:

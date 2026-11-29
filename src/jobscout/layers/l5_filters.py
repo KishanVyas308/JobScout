@@ -131,12 +131,21 @@ def apply_filters(norm: dict, profile: dict, cities: CityDB, cfg: dict) -> tuple
             out("relocation", f"{', '.join(norm['cities'])} needs relocation, which you have not accepted")
         elif tier == "C":
             warn.append("big-hub role: you would have to relocate")
+    elif norm.get("foreign_region"):
+        out("region", f"listed for {norm['location_raw']!r}, which is outside India")
+    elif norm["location_raw"].strip() and not norm["remote"]:
+        if re.search(r"\bindia\b", norm["location_raw"], re.I):
+            warn.append(f"{norm['location_raw']!r} is in India but not in JobScout's city packs, so its tier is unknown")
+        else:
+            out("city", f"{norm['location_raw']!r} is not a city JobScout knows, so it cannot be one of your accepted cities")
     elif norm["remote"]:
         if not profile["remote"].get("opt_in"):
             out("remote", "fully remote, and you have not opted in to remote roles "
                           "(many remote fresher offers are fake or fee-based)")
     else:
         warn.append("location not stated")
+    if norm["remote"] and norm.get("foreign_region") and norm["cities"]:
+        out("region", f"remote, but listed for {norm['location_raw']!r}, which is outside India")
     if norm["remote"] and norm["cities"] and not profile["remote"].get("opt_in") and norm["work_mode"]["mode"] == "remote":
         out("remote", "fully remote, and you have not opted in to remote roles")
 
