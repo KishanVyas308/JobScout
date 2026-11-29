@@ -253,3 +253,15 @@ def test_dashboard_without_profile_sends_you_to_setup(tmp_path):
 
 def test_serve_refuses_non_local_host(tmp_path, capsys):
     assert main(["--home", str(tmp_path), "serve", "--host", "0.0.0.0"]) == 2
+
+
+def test_detect_runs_many_workers_without_touching_sqlite_off_thread(tmp_path, capsys):
+    """Parallel homepage fetches: every company is reported (offline = cache miss), no thread/SQLite crash."""
+    h = tmp_path / "home"
+    main(["--home", str(h), "company", "add", "Alpha Soft", "--website", "https://alpha.example"])
+    main(["--home", str(h), "company", "add", "Beta Soft", "--website", "https://beta.example"])
+    capsys.readouterr()
+    assert main(["--home", str(h), "--json", "discover", "--offline", "detect", "--workers", "8"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["checked"] == 2 and len(out["errors"]) == 2
+    assert all("SQLite objects" not in e["error"] for e in out["errors"])

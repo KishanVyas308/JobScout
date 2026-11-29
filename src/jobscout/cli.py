@@ -11,7 +11,7 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 from werkzeug.serving import make_server
 
@@ -776,15 +776,50 @@ def cmd_discover(a, ctx: Ctx):
                 min_interval=ctx.cfg["network"]["min_interval_s"], timeout=ctx.cfg["network"]["timeout_s"],
                 retries=ctx.cfg["network"]["retries"], cache_ttl_hours=24 * 7)
     found, errs = [], []
-    for r in rows:
-        try:
-            html = f.get(r["website"]).text
-        except Exception as e:      # robots, timeout, offline miss: skip this company, keep going
-            errs.append({"company": r["name"], "error": str(e)[:160]})
-            continue
-        d = discovery.detect_ats(html, r["website"])
-        if discovery.apply_detection(ctx.conn, r["id"], d):
-            found.append({"company": r["name"], **d})
+
+    allowed = hosts | runner.allowed_hosts(ctx.conn, ctx.cfg)     # read here: SQLite stays on the main thread
+
+    def fetch_home(r):
+        # One Fetcher per task: each company is a different host, so no site is hit faster than before.
+        ft = Fetcher(ctx.home / "cache", allowed, offline=a.offline,
+                     min_interval=ctx.cfg["network"]["min_interval_s"], timeout=ctx.cfg["network"]["timeout_s"],
+                     retries=ctx.cfg["network"]["retries"], cache_ttl_hours=24 * 7)
+        return ft.get(r["website"]).text
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=max(1, min(a.workers, 64))) as pool:
+        futures = [(r, pool.submit(fetch_home, r)) for r in rows]
+        for r, fut in futures:      # results are applied here, on the main thread (SQLite)
+            try:
+                html = fut.result()
+            except Exception as e:      # robots, timeout, offline miss: skip this company, keep going
+                errs.append({"company": r["name"], "error": str(e)[:160]})
+                continue
+            d = discovery.detect_ats(html, r["website"])
+            if discovery.apply_detection(ctx.conn, r["id"], d):
+                found.append({"company": r["name"], **d})
+    # Second pass: no link on the homepage, so try the usual addresses on the company's own site.
+    missing = [r for r in rows if not any(x["company"] == r["name"] for x in found)
+               and not any(e["company"] == r["name"] for e in errs)]
+
+    def probe(r):
+        base = r["website"].rstrip("/")
+        ft = Fetcher(ctx.home / "cache", allowed, offline=a.offline, min_interval=ctx.cfg["network"]["min_interval_s"],
+                     timeout=ctx.cfg["network"]["timeout_s"], retries=0, cache_ttl_hours=24 * 7)
+        for path in discovery.COMMON_PATHS:
+            try:
+                page = ft.get(urljoin(base + "/", path.lstrip("/")))
+            except Exception:
+                continue
+            if page.status == 200 and discovery._CAREER_BODY.search(page.text[:200000]):
+                return {"ats": "careers", "ats_token": "", "careers_url": urljoin(base + "/", path.lstrip("/"))}
+        return {}
+
+    with ThreadPoolExecutor(max_workers=max(1, min(a.workers, 64))) as pool:
+        for r, fut in [(r, pool.submit(probe, r)) for r in missing]:
+            d = fut.result()
+            if discovery.apply_detection(ctx.conn, r["id"], d):
+                found.append({"company": r["name"], **d})
     emit(ctx, {"checked": len(rows), "found": found, "errors": errs},
          f"Checked {len(rows)} homepage(s): {len(found)} careers page/ATS found, {len(errs)} skipped.\n"
          + "\n".join(f"  {x['company']}: {x['ats']} {x['ats_token'] or x['careers_url']}" for x in found))
@@ -1015,6 +1050,7 @@ def build_parser() -> argparse.ArgumentParser:
     d = ds.add_parser("detect", help="find careers page / ATS from each company's own homepage")
     d.add_argument("--company")
     d.add_argument("--limit", type=int, default=25)
+    d.add_argument("--workers", type=int, default=16, help="companies fetched at once (each is a different site)")
     s.set_defaults(fn=cmd_discover)
     s = sp.add_parser("layer", help="run one pipeline layer: JSON on stdin, JSON on stdout")
     s.add_argument("layer", choices=["normalise", "filter", "score"])

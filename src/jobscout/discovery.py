@@ -58,7 +58,10 @@ _ATS_PATTERNS = [
     ("lever", r"jobs\.lever\.co/([A-Za-z0-9_.-]+)"),
     ("ashby", r"jobs\.ashbyhq\.com/([A-Za-z0-9_.-]+)"),
 ]
-_CAREER_HINT = re.compile(r"career|jobs|join[- ]us|work[- ]with[- ]us|we[- ]re[- ]hiring|hiring|openings", re.I)
+_CAREER_HINT = re.compile(r"career|jobs|join[- ](?:us|our[- ]team|the[- ]team)|work[- ](?:with|at)[- ]|we[- ]re[- ]hiring|hiring|openings|"
+                          r"opportunit|vacanc|internships?\b|life[- ]at[- ]", re.I)
+COMMON_PATHS = ("/careers", "/career", "/jobs", "/join-us")
+_CAREER_BODY = re.compile(r"career|opening|vacanc|apply|position|job", re.I)
 
 
 def detect_ats(html: str, base_url: str = "") -> dict:
