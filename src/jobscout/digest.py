@@ -33,6 +33,10 @@ def build_markdown(conn: sqlite3.Connection, cfg: dict, now: datetime, items: li
         L += [f"  - {w}" for w in d["why"]]
         if d["matched_skills"]:
             L.append("- Matched skills: " + ", ".join(d["matched_skills"]))
+        if d.get("referrals"):
+            L.append("- You know: " + ", ".join(f"{r['name']} ({r['position']})" for r in d["referrals"]))
+        if d.get("via") in ("remotive", "remoteok"):
+            L.append("- Source: via " + {"remotive": "Remotive", "remoteok": "RemoteOK"}[d["via"]])
         if d["gaps"]:
             L.append("- Gaps: " + ", ".join(d["gaps"]))
         if d["warnings"]:

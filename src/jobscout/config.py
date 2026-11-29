@@ -36,6 +36,8 @@ DEFAULTS: dict = {
     },
     "filters": {
         "fresher_max_exp_years": 1.0,
+        "switcher_stretch_years": 2.0,     # a role may ask this many years more than you have
+        "switcher_pay_tolerance": 0.9,     # stated pay must reach this share of your expected CTC
     },
     "scoring": {
         "min_score": 40,
@@ -49,6 +51,9 @@ DEFAULTS: dict = {
             "pay": 10,
             "terms": 10,
             "freshness": 5,
+        },
+        "weights_switcher": {              # depth, level, pay and notice fit matter most
+            "skills": 30, "level": 20, "pay": 20, "notice": 10, "city": 10, "terms": 5, "freshness": 5,
         },
     },
 }

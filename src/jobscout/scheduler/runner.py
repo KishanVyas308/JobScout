@@ -80,6 +80,10 @@ def ingest_company(conn, company: dict, collected, adapter_name: str, run_id: in
             {"title": raw.title, "location": raw.location, "description": raw.description, "url": raw.url,
              "posted_at": raw.posted_at}, company, cities, tax)
         norm["kind"] = raw.kind
+        if raw.company_name:
+            norm["company"] = raw.company_name
+            norm["employer_key"] = raw.company_name.strip().lower()
+        norm["via"] = adapter_name
         fp, ev = l4_identity.upsert_job(conn, company["id"], adapter_name, raw.ext_id, norm, run_id, now)
         seen.add(fp)
         counts[ev] += 1

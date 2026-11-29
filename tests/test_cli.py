@@ -16,7 +16,7 @@ def test_acceptance_path(tmp_path, capsys):
     h = tmp_path / "home"
     assert run(h, "demo", capsys=capsys)[0] == 0
     code, scan1 = run(h, "scan", "--offline", capsys=capsys)
-    assert code == 0 and scan1["baseline"] and scan1["new"] == 16 and scan1["failed"] == 0
+    assert code == 0 and scan1["baseline"] and scan1["new"] == 21 and scan1["failed"] == 0
 
     code, t = run(h, "today", "--no-scan", capsys=capsys)
     assert t["count"] >= 5 and all(l["why"] for l in t["leads"])

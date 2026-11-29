@@ -1,8 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}JobScout{% endblock %}</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
-<body><nav><b>JobScout</b><a href="{{ url_for('today') }}">Today</a><a href="{{ url_for('tracker') }}">Tracker</a>
+<title>{% block title %}{{ brand }}{% endblock %}</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><nav><b>{{ brand }}</b><a href="{{ url_for('today') }}">Today</a><a href="{{ url_for('tracker') }}">Tracker</a>
 <a href="{{ url_for('paste') }}">Paste a lead</a><a href="{{ url_for('answers') }}">Answers</a><a href="{{ url_for('companies') }}">Companies</a>
 <a href="{{ url_for('excluded') }}">Filtered out</a><a href="{{ url_for('attention') }}">Needs attention</a></nav>
 <main>{% with m = get_flashed_messages() %}{% for x in m %}<div class="flash">{{ x }}</div>{% endfor %}{% endwith %}
 {% block body %}{% endblock %}
-<p class="mut" style="margin-top:2rem">Local only. JobScout finds leads; it never applies or messages anyone. Verify every posting yourself.</p></main></body></html>
+{% if not discreet %}<p class="mut" style="margin-top:2rem">Local only. JobScout finds leads; it never applies or messages anyone. Verify every posting yourself.</p>{% endif %}</main></body></html>

@@ -34,6 +34,19 @@ EMPTY: dict = {
     "deal_breakers": [],
     "remote": {"opt_in": False},
     "blocklist": [],
+    # switcher mode only. Kept local; never written to digests, and exports are private.
+    "switcher": {
+        "years_experience": 0,
+        "level": "mid",                      # junior | mid | senior | lead
+        "skills_depth": {},                  # skill -> 1..5 (5 = expert)
+        "current_ctc": {"fixed": None, "variable": None, "esop": None},
+        "expected_ctc_annual": None,
+        "notice_days": 60,
+        "buyout_possible": False,
+        "current_employer": "",
+        "employer_blocklist": [],            # current employer, its clients, anyone who must not see this search
+        "discreet": False,                   # no digest files, neutral dashboard title
+    },
 }
 
 
@@ -52,8 +65,11 @@ def save_profile(path: Path, profile: dict) -> None:
 def normalise_profile(data: dict) -> dict:
     tax = Taxonomy.load()
     out = {**EMPTY, **data}
-    for k in ("education", "experience", "targets", "location", "relocation", "pay", "bond", "start", "remote"):
+    for k in ("education", "experience", "targets", "location", "relocation", "pay", "bond", "start", "remote", "switcher"):
         out[k] = {**EMPTY[k], **(data.get(k) or {})}
+    sw = out["switcher"]
+    sw["skills_depth"] = {tax.canon(k): max(1, min(5, int(v))) for k, v in (sw.get("skills_depth") or {}).items()}
+    sw["current_ctc"] = {**EMPTY["switcher"]["current_ctc"], **(sw.get("current_ctc") or {})}
     skills = []
     for s in data.get("skills", []) or []:
         if isinstance(s, str):
@@ -68,12 +84,18 @@ def normalise_profile(data: dict) -> dict:
 def validate(profile: dict) -> list[str]:
     errs = []
     ed = profile["education"]
-    if not ed.get("graduation_year"):
+    if profile["mode"] == "fresher" and not ed.get("graduation_year"):
         errs.append("education.graduation_year is required (used for batch eligibility)")
     if not profile["location"].get("home_city"):
         errs.append("location.home_city is required")
     if profile["mode"] not in ("fresher", "switcher"):
         errs.append("mode must be fresher or switcher")
+    if profile["mode"] == "switcher":
+        sw = profile["switcher"]
+        if not sw.get("years_experience"):
+            errs.append("switcher.years_experience is required")
+        if sw.get("level") not in ("junior", "mid", "senior", "lead"):
+            errs.append("switcher.level must be junior, mid, senior or lead")
     return errs
 
 
@@ -101,6 +123,9 @@ def run_wizard(ask: Callable[[str], str], say: Callable[[str], None], existing: 
         return [x.strip() for x in raw.split(",") if x.strip()] if raw else default
 
     say("JobScout setup — everything stays on this computer. Press Enter to keep a default.\n")
+    p["mode"] = q("Mode: fresher (0-6 months) or switcher (changing companies)", p["mode"])
+    if p["mode"] == "switcher":
+        return _switcher_wizard(p, q, yes, lst, say)
     ed = p["education"]
     say("Education: " + ", ".join(DEGREES))
     ed["degree"] = q("Degree", ed["degree"])
@@ -143,4 +168,43 @@ def run_wizard(ask: Callable[[str], str], say: Callable[[str], None], existing: 
     say("Note: many 'remote' fresher offers are fake or fee-based; remote stays off unless you opt in.")
     p["remote"]["opt_in"] = yes("Show fully remote roles?", p["remote"]["opt_in"])
     p["blocklist"] = lst("Companies to never show", p["blocklist"])
+    return p
+
+
+def _switcher_wizard(p: dict, q, yes, lst, say) -> dict:
+    tax = Taxonomy.load()
+    sw = p["switcher"]
+    sw["years_experience"] = q("Years of experience", sw["years_experience"], float)
+    sw["level"] = q("Your level (junior, mid, senior, lead). Roles below it are hidden: no step down", sw["level"])
+    cur = [f"{k}:{v}" for k, v in sw["skills_depth"].items()]
+    say("Skills with depth 1-5 (5 = expert), e.g. Python:4, AWS:2")
+    depth = {}
+    for it in lst("Skills", cur):
+        n, _, d = it.partition(":")
+        try:
+            depth[tax.canon(n)] = max(1, min(5, int(d)))
+        except ValueError:
+            depth[tax.canon(n)] = 3
+    sw["skills_depth"] = depth
+    p["skills"] = [{"name": k, "level": "project" if v >= 4 else "comfortable"} for k, v in depth.items()]
+    p["targets"]["role_families"] = lst("Target role families " + str(ROLE_FAMILIES), p["targets"]["role_families"])
+    ctc = sw["current_ctc"]
+    say("Pay stays on this computer only.")
+    ctc["fixed"] = q("Current fixed CTC per year, INR", ctc["fixed"], int)
+    ctc["variable"] = q("Current variable per year, INR", ctc["variable"], int)
+    ctc["esop"] = q("ESOP value per year, INR (blank = none)", ctc["esop"], int)
+    sw["expected_ctc_annual"] = q("Expected CTC per year, INR (roles stating less than ~90% are hidden)", sw["expected_ctc_annual"], int)
+    sw["notice_days"] = q("Notice period in days", sw["notice_days"], int)
+    sw["buyout_possible"] = yes("Could your employer accept a notice buyout?", sw["buyout_possible"])
+    sw["current_employer"] = q("Current employer (never shown to you as an opening)", sw["current_employer"])
+    sw["employer_blocklist"] = lst("Also block (its clients, anyone who must not see this search)", sw["employer_blocklist"])
+    sw["discreet"] = yes("Discreet mode (no digest files, neutral dashboard title)?", sw["discreet"])
+    loc = p["location"]
+    loc["home_city"] = q("Home city", loc["home_city"])
+    loc["accepted_cities"] = lst("Other cities you would accept", loc["accepted_cities"])
+    loc["include_hubs"] = yes("Also consider big hubs?", loc["include_hubs"])
+    p["relocation"]["willing"] = yes("Willing to relocate?", p["relocation"]["willing"])
+    p["bond"]["max_months"] = q("Longest bond you accept, months (0 = none)", p["bond"]["max_months"], int)
+    p["deal_breakers"] = lst("Deal-breakers " + str(DEAL_BREAKERS), p["deal_breakers"])
+    p["remote"]["opt_in"] = yes("Show fully remote roles?", p["remote"]["opt_in"])
     return p

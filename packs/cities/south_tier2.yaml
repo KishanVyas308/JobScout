@@ -1,0 +1,14 @@
+cities:
+  - {name: Coimbatore, state: Tamil Nadu, aliases: [Kovai]}
+  - {name: Madurai, state: Tamil Nadu, aliases: []}
+  - {name: Tiruchirappalli, state: Tamil Nadu, aliases: [Trichy, Tiruchirapalli]}
+  - {name: Kochi, state: Kerala, aliases: [Cochin, Ernakulam]}
+  - {name: Thiruvananthapuram, state: Kerala, aliases: [Trivandrum]}
+  - {name: Kozhikode, state: Kerala, aliases: [Calicut]}
+  - {name: Mysuru, state: Karnataka, aliases: [Mysore]}
+  - {name: Mangaluru, state: Karnataka, aliases: [Mangalore]}
+  - {name: Hubballi, state: Karnataka, aliases: [Hubli, Hubli-Dharwad]}
+  - {name: Visakhapatnam, state: Andhra Pradesh, aliases: [Vizag]}
+  - {name: Vijayawada, state: Andhra Pradesh, aliases: []}
+  - {name: Warangal, state: Telangana, aliases: []}
+  - {name: Bhubaneswar, state: Odisha, aliases: []}

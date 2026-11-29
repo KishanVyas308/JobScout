@@ -38,6 +38,7 @@ skills:
   AWS: {aliases: [amazon web services, ec2, s3], category: cloud}
   Azure: {aliases: [microsoft azure], category: cloud}
   GCP: {aliases: [google cloud], category: cloud}
+  Terraform: {aliases: [iac, infrastructure as code], category: devops}
   Linux: {aliases: [ubuntu, bash, shell scripting], category: devops}
   CI/CD: {aliases: [jenkins, github actions, gitlab ci], category: devops}
   Selenium: {aliases: [selenium webdriver], category: qa}

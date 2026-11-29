@@ -1,0 +1,12 @@
+cities:
+  - name: Jaipur
+    state: Rajasthan
+    aliases: [Pink City]
+    micro_markets:
+      - {name: Malviya Nagar, aliases: []}
+      - {name: Mansarovar, aliases: []}
+      - {name: Sitapura, aliases: []}
+      - {name: Vaishali Nagar, aliases: []}
+  - {name: Jodhpur, state: Rajasthan, aliases: []}
+  - {name: Udaipur, state: Rajasthan, aliases: []}
+  - {name: Kota, state: Rajasthan, aliases: []}

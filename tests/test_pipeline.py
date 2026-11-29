@@ -65,7 +65,7 @@ def test_careers_adapter_jsonld_leads_and_change_detector():
 def test_first_scan_is_baseline_second_scan_reports_only_changes(demo_env, cfg, profile):
     tmp, conn = demo_env
     s1 = scan(conn, cfg, profile, tmp / "cache", T0)
-    assert s1.baseline and s1.new == 16 and s1.checked == 4 and s1.skipped == 1 and s1.failed == 0
+    assert s1.baseline and s1.new == 21 and s1.checked == 5 and s1.skipped == 1 and s1.failed == 0
 
     # identical data later: nothing changed
     s_same = scan(conn, cfg, profile, tmp / "cache", T0 + timedelta(days=8))

@@ -54,6 +54,10 @@ CREATE TABLE IF NOT EXISTS actions(
   id INTEGER PRIMARY KEY, fingerprint TEXT, kind TEXT,   -- skip | snooze
   reason TEXT DEFAULT '', until TEXT, at TEXT
 );
+CREATE TABLE IF NOT EXISTS connections(
+  id INTEGER PRIMARY KEY, name TEXT, company TEXT, ncompany TEXT, position TEXT, email TEXT, connected_on TEXT
+);
+CREATE INDEX IF NOT EXISTS conn_co ON connections(ncompany);
 CREATE TABLE IF NOT EXISTS answers(
   key TEXT PRIMARY KEY, value TEXT, updated_at TEXT
 );

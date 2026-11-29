@@ -31,9 +31,10 @@ def prime_cache(cache_dir: Path, day: int = 1) -> int:
     return n
 
 
-def install_profile(home: Path, force: bool = False) -> Path:
+def install_profile(home: Path, force: bool = False, mode: str = "fresher") -> Path:
     dest = home / "profile.yaml"
     if force or not dest.exists():
-        shutil.copy(data_dir() / "fixtures" / "demo" / "profile.demo.yaml", dest)
+        src = "profile.switcher.yaml" if mode == "switcher" else "profile.demo.yaml"
+        shutil.copy(data_dir() / "fixtures" / "demo" / src, dest)
         dest.chmod(0o600)
     return dest

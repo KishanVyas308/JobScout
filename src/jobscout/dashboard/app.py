@@ -13,7 +13,10 @@ from urllib.parse import urlparse
 
 from flask import Flask, abort, flash, g, redirect, render_template, request, url_for
 
-from .. import paste as paste_mod
+import ipaddress
+import time
+
+from .. import auth, paste as paste_mod
 from ..config import load_config, utcnow
 from ..db import connect
 from ..layers import l0_profile, l9_action
@@ -22,7 +25,7 @@ from ..scheduler import runner
 LOOPBACK = {"127.0.0.1", "localhost", "[::1]", "::1"}
 
 
-def create_app(home: Path, now_fn=None) -> Flask:
+def create_app(home: Path, now_fn=None, allowed_hosts: tuple[str, ...] = ()) -> Flask:
     Path(home).mkdir(parents=True, exist_ok=True)
     app = Flask(__name__)
     app.secret_key = secrets.token_bytes(32)
@@ -33,11 +36,33 @@ def create_app(home: Path, now_fn=None) -> Flask:
     def safe_url(u: str) -> str:
         return u if urlparse(u or "").scheme in ("http", "https") else ""
 
+    fails = {"n": 0, "until": 0.0}
+
+    def host_ok(host: str) -> bool:
+        if host in LOOPBACK or host in allowed_hosts:
+            return True
+        try:        # a private-network IP is fine only when a local password is set
+            return auth.enabled(home) and ipaddress.ip_address(host.strip("[]")).is_private
+        except ValueError:
+            return False
+
     @app.before_request
     def guard():
         host = request.host.rsplit(":", 1)[0] if not request.host.startswith("[") else request.host.split("]")[0] + "]"
-        if host not in LOOPBACK:
-            abort(400, "this dashboard only answers on localhost")
+        if not host_ok(host):
+            abort(400, "this dashboard only answers on localhost or your configured private address")
+        if auth.enabled(home):
+            if time.monotonic() < fails["until"]:
+                abort(429, "too many failed logins; wait a minute")
+            a = request.authorization
+            if not (a and a.type == "basic" and auth.verify(home, a.password or "")):
+                if a:
+                    fails["n"] += 1
+                    if fails["n"] >= 5:
+                        fails["n"], fails["until"] = 0, time.monotonic() + 60
+                from flask import Response
+                return Response("Password required", 401, {"WWW-Authenticate": 'Basic realm="local dashboard"'})
+            fails["n"] = 0
         if request.method == "POST" and not secrets.compare_digest(request.form.get("_token", ""), token):
             abort(400, "bad form token")
         g.conn = connect(Path(home) / "jobscout.db")
@@ -59,7 +84,12 @@ def create_app(home: Path, now_fn=None) -> Flask:
 
     @app.context_processor
     def inject():
-        return {"token": token}
+        discreet = False
+        try:
+            discreet = bool(profile()["mode"] == "switcher" and profile()["switcher"].get("discreet"))
+        except FileNotFoundError:
+            pass
+        return {"token": token, "brand": "Notes" if discreet else "JobScout", "discreet": discreet}
 
     def profile():
         return l0_profile.load_profile(Path(home) / "profile.yaml")

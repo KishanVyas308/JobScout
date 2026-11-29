@@ -6,6 +6,7 @@ import sqlite3
 from datetime import datetime, timedelta
 
 from ..config import iso, parse_iso
+from .. import referrals
 from .l6_scoring import explain
 
 ACTIVE = ("applied", "referred", "interviewing", "offer")
@@ -100,7 +101,7 @@ def _lead_dict(r: sqlite3.Row, norm: dict, ev: sqlite3.Row, note: str | None, re
         "why": explain(br), "matched_skills": br["matched_skills"], "gaps": br["gaps"],
         "warnings": json.loads(ev["warnings"]), "trust": json.loads(ev["trust"]),
         "first_seen": r["first_seen"], "note": note, "reappeared": reappeared,
-        "stipend": norm["stipend"], "ctc": norm["ctc"],
+        "stipend": norm["stipend"], "ctc": norm["ctc"], "via": r["source"], "referrals": [],
     }
 
 
@@ -131,6 +132,7 @@ def today(conn: sqlite3.Connection, cfg: dict, now: datetime, *, limit: int | No
         ev = conn.execute("SELECT * FROM evaluations WHERE fingerprint=?", (r["fingerprint"],)).fetchone()
         d = _lead_dict(r, json.loads(r["data"]), ev, note, reappear)
         d["sticky"] = sticky
+        d["referrals"] = referrals.match(conn, d["company"])
         out.append(d)
         if len(out) >= limit:
             break
@@ -158,6 +160,7 @@ def explain_lead(conn, fp: str) -> dict:
     d["passed_filters"] = bool(ev["passed"]) if ev else None
     d["exclusions"] = [x["message"] for x in json.loads(ev["exclusions"])] if ev else []
     d["status"] = r["status"]
+    d["referrals"] = referrals.match(conn, d.get("company", ""))
     d["events"] = [dict(e) for e in conn.execute("SELECT event, detail, at FROM job_events WHERE fingerprint=? ORDER BY id", (fp,))]
     return d
 

@@ -7,6 +7,8 @@
 <div class="mut">{{ d.cities|join(', ') or 'location not stated' }} · {{ d.company_type }}{% if d.kind == 'lead' %} · <span class="tag">lead</span>{% endif %}{% if d.reappeared %} · shown before, one reminder{% endif %}</div>
 {% if d.note %}<p class="warn">{{ d.note }}</p>{% endif %}
 <ul>{% for w in d.why[:4] %}<li>{{ w }}</li>{% endfor %}</ul>
+{% if d.referrals %}<div class="mut">You know {{ d.referrals|length }} {{ 'person' if d.referrals|length == 1 else 'people' }} here: {% for r in d.referrals %}{{ r.name }} ({{ r.position }}){% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+{% if d.via and d.via in ('remotive','remoteok') %}<div class="mut">via {{ 'Remotive' if d.via == 'remotive' else 'RemoteOK' }}</div>{% endif %}
 {% if d.gaps %}<div class="mut">Gaps: {{ d.gaps|join(', ') }}</div>{% endif %}
 {% for w in d.warnings %}<div class="warn">Heads-up: {{ w }}</div>{% endfor %}
 {% for t in d.trust %}<div class="warn">Sign to check: {{ t.label }} — <i>{{ t.evidence }}</i></div>{% endfor %}

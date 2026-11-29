@@ -15,6 +15,7 @@ class RawJob:
     posted_at: str | None = None
     department: str = ""
     kind: str = "job"                 # job | lead (e.g. "email your CV", walk-in notice)
+    company_name: str = ""            # feeds list many employers; ATS/careers adapters leave this empty
 
 
 @dataclass

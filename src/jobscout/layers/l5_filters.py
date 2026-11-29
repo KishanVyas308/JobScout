@@ -7,6 +7,7 @@ from ..packs import CityDB
 
 _DEGREE_GROUP = {"be/btech": "btech", "btech": "btech", "be": "btech", "bca": "bca", "mca": "mca",
                  "bsc it": "bsc_it", "bsc": "bsc_it", "diploma": "diploma"}
+LEVEL_RANK = {"intern": 0, "fresher": 0, "junior": 1, "mid": 2, "senior": 3, "lead": 4}
 
 
 def user_degree_group(profile: dict) -> str | None:
@@ -23,29 +24,22 @@ def job_tier(norm: dict, profile: dict, cities: CityDB) -> str | None:
     return min(tiers, key=order.get)
 
 
-def apply_filters(norm: dict, profile: dict, cities: CityDB, cfg: dict) -> tuple[list[dict], list[str]]:
-    """Return (exclusions, warnings). Empty exclusions = the lead passes."""
-    ex: list[dict] = []
-    warn: list[str] = []
+def blocked_names(profile: dict) -> list[str]:
+    sw = profile.get("switcher") or {}
+    names = [*profile.get("blocklist", [])]
+    if profile["mode"] == "switcher":
+        names += [sw.get("current_employer", ""), *sw.get("employer_blocklist", [])]
+    return [n.strip() for n in names if n and n.strip()]
 
-    def out(code: str, msg: str) -> None:
-        ex.append({"code": code, "message": msg})
 
-    # employer block list
-    for b in profile.get("blocklist", []):
-        if b and b.lower() in norm["company"].lower():
-            out("blocklist", f"{norm['company']} is on your block list")
+def _fresher_checks(norm, profile, cfg, out, warn) -> None:
+    cap = cfg["filters"]["fresher_max_exp_years"] + profile["experience"].get("work_months", 0) / 12
+    emin = norm["exp"]["min"]
+    if emin is not None and emin > cap:
+        out("experience", f"asks for {emin:g}+ years; your limit is about {cap:g}")
+    elif emin is None:
+        warn.append("experience requirement not stated")
 
-    # experience (fresher mode)
-    if profile["mode"] == "fresher":
-        cap = cfg["filters"]["fresher_max_exp_years"] + profile["experience"].get("work_months", 0) / 12
-        emin = norm["exp"]["min"]
-        if emin is not None and emin > cap:
-            out("experience", f"asks for {emin:g}+ years; your limit is about {cap:g}")
-        elif emin is None:
-            warn.append("experience requirement not stated")
-
-    # eligibility
     el, ed = norm["eligibility"], profile["education"]
     gy = ed.get("graduation_year")
     if el["batches"] and gy and gy not in el["batches"]:
@@ -63,6 +57,70 @@ def apply_filters(norm: dict, profile: dict, cities: CityDB, cfg: dict) -> tuple
             out("cgpa", f"needs CGPA {el['min_cgpa']:g}; yours is {cg}")
     if el["no_backlogs"] and (ed.get("backlogs") or 0) > 0:
         out("backlogs", "asks for no backlogs")
+
+    pay = profile["pay"]
+    if not pay.get("learning_over_pay"):
+        st, ctc = norm["stipend"], norm["ctc"]
+        if st and pay.get("min_stipend_monthly") and st["monthly_max"] < pay["min_stipend_monthly"]:
+            out("stipend", f"stipend up to ₹{st['monthly_max']:,}/month is below your ₹{pay['min_stipend_monthly']:,} floor")
+        elif st and pay.get("min_stipend_monthly") and st["monthly_max"] < pay["min_stipend_monthly"] * 1.15:
+            warn.append("stipend is only just above your floor")
+        if ctc and pay.get("min_ctc_annual") and ctc["annual_max"] < pay["min_ctc_annual"]:
+            out("ctc", f"CTC up to ₹{ctc['annual_max']:,}/yr is below your ₹{pay['min_ctc_annual']:,} floor")
+
+
+def _switcher_checks(norm, profile, cfg, out, warn) -> None:
+    sw = profile["switcher"]
+    years = float(sw.get("years_experience") or 0)
+    want = LEVEL_RANK.get(sw.get("level", "mid"), 2)
+    jl = norm["exp"]["level"]
+    if jl in LEVEL_RANK and LEVEL_RANK[jl] < want:
+        out("level", f"{'an' if jl[0] in 'aeiou' else 'a'} {jl}-level role is a step down from your {sw.get('level')} level")
+    emin = norm["exp"]["min"]
+    stretch = cfg["filters"]["switcher_stretch_years"]
+    if emin is not None and emin > years + stretch:
+        out("experience", f"asks for {emin:g}+ years; you have {years:g}")
+    elif emin is not None and emin > years:
+        warn.append(f"asks for {emin:g}+ years; you have {years:g} (a stretch)")
+    # notice period: the role states the longest notice it will wait for
+    nd, mine = norm["notice_days"], sw.get("notice_days") or 0
+    if nd is not None and mine > nd:
+        if norm.get("notice_soft") and nd == 0:
+            warn.append("prefers immediate joiners; your notice is " + str(mine))
+        elif sw.get("buyout_possible"):
+            warn.append(f"wants joining within {nd} days; your notice is {mine}, so you would need a buyout")
+        else:
+            out("notice", f"wants joining within {nd} days; your notice is {mine} and you cannot buy it out")
+    # pay: stated pay must reach the expected CTC (within tolerance)
+    exp_ctc, tol = sw.get("expected_ctc_annual"), cfg["filters"]["switcher_pay_tolerance"]
+    if norm["ctc"] and exp_ctc and norm["ctc"]["annual_max"] < exp_ctc * tol:
+        out("ctc", f"CTC up to ₹{norm['ctc']['annual_max']:,}/yr is below your expected ₹{exp_ctc:,}")
+    elif norm["ctc"] and exp_ctc and norm["ctc"]["annual_max"] < exp_ctc:
+        warn.append("stated pay is just under your expected CTC")
+    if norm["stipend"] and not norm["ctc"]:
+        out("stipend", "only a stipend is stated; this looks like an internship or trainee role")
+
+
+def apply_filters(norm: dict, profile: dict, cities: CityDB, cfg: dict) -> tuple[list[dict], list[str]]:
+    """Return (exclusions, warnings). Empty exclusions = the lead passes."""
+    ex: list[dict] = []
+    warn: list[str] = []
+
+    def out(code: str, msg: str) -> None:
+        ex.append({"code": code, "message": msg})
+
+    # employer block list (switcher mode adds the current employer, its clients and anyone to avoid)
+    hay = f"{norm['company']}\n{norm['title']}\n{norm['description']}".lower()
+    for b in blocked_names(profile):
+        if b.lower() in norm["company"].lower():
+            out("blocklist", f"{norm['company']} is on your block list")
+        elif profile["mode"] == "switcher" and re.search(rf"(?<!\w){re.escape(b.lower())}(?!\w)", hay):
+            out("blocklist", f"the posting mentions {b}, which is on your block list (client or employer)")
+
+    if profile["mode"] == "fresher":
+        _fresher_checks(norm, profile, cfg, out, warn)
+    else:
+        _switcher_checks(norm, profile, cfg, out, warn)
 
     # city tier and remote
     tier = job_tier(norm, profile, cities)
@@ -94,17 +152,6 @@ def apply_filters(norm: dict, profile: dict, cities: CityDB, cfg: dict) -> tuple
                 warn.append("bond length not stated")
         elif months > limit:
             out("bond", f"bond of {months} months; your limit is {limit}")
-
-    # pay floors (only when the posting states pay)
-    pay = profile["pay"]
-    if not pay.get("learning_over_pay"):
-        st, ctc = norm["stipend"], norm["ctc"]
-        if st and pay.get("min_stipend_monthly") and st["monthly_max"] < pay["min_stipend_monthly"]:
-            out("stipend", f"stipend up to ₹{st['monthly_max']:,}/month is below your ₹{pay['min_stipend_monthly']:,} floor")
-        elif st and pay.get("min_stipend_monthly") and st["monthly_max"] < pay["min_stipend_monthly"] * 1.15:
-            warn.append("stipend is only just above your floor")
-        if ctc and pay.get("min_ctc_annual") and ctc["annual_max"] < pay["min_ctc_annual"]:
-            out("ctc", f"CTC up to ₹{ctc['annual_max']:,}/yr is below your ₹{pay['min_ctc_annual']:,} floor")
 
     # deal-breakers
     for db in profile.get("deal_breakers", []):

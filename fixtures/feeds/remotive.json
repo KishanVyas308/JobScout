@@ -1,0 +1,4 @@
+{"job-count":3,"jobs":[
+ {"id":9001,"url":"https://remotive.com/remote-jobs/software-dev/demo-1","title":"Backend Engineer (Python)","company_name":"Feedco Demo","category":"Software Development","candidate_required_location":"Worldwide","publication_date":"2026-11-25T08:00:00","description":"<p>Python, Django, PostgreSQL, Docker. 3-5 years. Fully remote. 18-26 LPA equivalent.</p>"},
+ {"id":9002,"url":"https://remotive.com/remote-jobs/software-dev/demo-2","title":"Senior Rust Engineer","company_name":"Eurocorp Demo","category":"Software Development","candidate_required_location":"Germany only","publication_date":"2026-11-25T08:00:00","description":"<p>Rust. 6+ years.</p>"},
+ {"id":9003,"url":"https://remotive.com/remote-jobs/software-dev/demo-3","title":"Junior QA Engineer","company_name":"Feedco Demo","category":"QA","candidate_required_location":"India","publication_date":"2026-11-26T08:00:00","description":"<p>Selenium, manual testing. 0-1 yrs. Remote.</p>"}]}

@@ -84,6 +84,7 @@ def test_pay_flags_variable_and_esop():
 # ------------------------------------------------------------ notice
 @pytest.mark.parametrize("text,days", [
     ("Immediate joiners preferred", 0),
+    ("Immediate joiners preferred, 30 days notice max", 30),
     ("30 days max", 30),
     ("Notice period: 60 days", 60),
     ("notice period of 2 months", 60),

@@ -7,9 +7,9 @@ It runs on your own PC. It needs **no account, API key, sign-in or paid service*
 It finds leads, tells you why each one fits, flags risky offers with evidence, remembers what you applied to or skipped,
 and reports only what *changed* each day.
 
-> Status: **Phase 2 (v0.2)**. Engine, scheduler, CLI, local dashboard, paste-to-lead, `.eml`/`.mbox` import, answers bank and
-> self-discovery work and are tested offline on synthetic data. Not yet live-verified against any real company board
-> (see "What is unverified"). Switcher mode and later phases are not built.
+> Status: **Phase 3 (v0.3)**. Fresher mode and **switcher mode**, local dashboard, paste-to-lead, `.eml`/`.mbox` import, referrals from your own
+> LinkedIn CSV, two opt-in remote feeds, server deploy files and the full agent kit work and are tested offline on synthetic data.
+> Not yet live-verified against any real company board (see "What is unverified"). Feedback loop, skill-gap reports and weekly reports are Phase 4.
 
 ## Try it in two minutes (no network)
 
@@ -52,6 +52,26 @@ jobscout export backup.zip ; jobscout import backup.zip --force
 ```
 
 Run it daily with the templates in `deploy/` (cron, launchd, systemd timer). If the machine was off, `jobscout today` catches up first.
+
+## Switcher mode (changing companies)
+
+`jobscout init` asks for mode. Switcher mode hides roles below your level (no step down), roles asking far more experience than you have,
+stated pay below ~90% of your expected CTC, roles whose joining window is shorter than your notice (unless you can buy it out), and anything from
+your **current employer, its clients, or anyone you list** (also when the posting merely mentions them). Scoring reweights toward skill depth 30,
+level 20, pay 20, notice 10, city 10, terms 5, freshness 5. Current and expected CTC stay in your local profile.
+`jobscout connections <linkedin.csv>` loads your own LinkedIn export; leads then show "you know N people here", and `jobscout referral <id>`
+prints a draft ask you review and send yourself. **Discreet mode** writes no digest files and gives the dashboard a neutral title ("Notes").
+Try it: `jobscout demo --mode switcher && jobscout scan --offline && jobscout today`.
+
+## Remote feeds (opt-in)
+
+`jobscout feed enable remotive` or `remoteok`: public feeds, no key, only entries open to India/worldwide, shown "via Remotive/RemoteOK" with the
+original link. Remote roles stay hidden unless your profile opts in. Check each site's terms yourself (source cards say they were not re-read).
+
+## Running on a server
+
+See [docs/server.md](docs/server.md): systemd timer with catch-up, backups, one-file export/import. The dashboard stays on localhost; use an SSH
+tunnel from other machines. `jobscout set-password` + `serve --host <private IP>` exists for a trusted LAN (plain HTTP; read the warning).
 
 ## How it works
 
@@ -102,6 +122,10 @@ Expect coverage in Ahmedabad, Vadodara or Surat to build up over days and weeks,
 
 ## What is unverified (be sceptical)
 
+* **Switcher mode has never been used by a real switcher.** Level mapping (SDE-1/2/3, "Associate", "Senior") and the notice/pay rules are tested on synthetic postings; real postings are messier. Level is inferred from the title and years, not from the job description's seniority.
+* **Remotive and RemoteOK:** response shapes are from memory, never fetched; their terms were not re-read.
+* **The private-network dashboard mode has been tested only with Flask's test client**, not over a real network. It is plain HTTP.
+
 * **The dashboard has been exercised only through Flask's test client and one `curl`, not by a person in a browser.** Layout, mobile view and accessibility are unchecked.
 * **Paste and email parsing are heuristics tuned on a few synthetic posts.** Expect misses on real WhatsApp text; the company name is the weakest field (you can supply it with `--company`). An alert digest with unusual formatting falls back to one lead per email.
 * **Overpass and homepage detection have never run against the live services**; they are tested on synthetic responses and the cache. OpenStreetMap data is © OpenStreetMap contributors (ODbL); keep that attribution if you share it.
@@ -118,7 +142,7 @@ Expect coverage in Ahmedabad, Vadodara or Surat to build up over days and weeks,
 
 Cities are packs in `packs/cities/*.yaml` (Gujarat + a hubs/other-tier-2 file today). Your tiers come from your profile:
 home city and its commute cluster are Tier A, accepted cities Tier B, big hubs Tier C (only if you accept relocation).
-Planned order: Gujarat → Madhya Pradesh → Rajasthan → Maharashtra → South tier-2 → hubs.
+Packs today: Gujarat, Madhya Pradesh, Rajasthan, Maharashtra (tier-2), South tier-2, and hubs/Delhi-NCR/Kolkata. Aliases and micro-markets are hand-written and incomplete.
 
 ## Contributing
 
@@ -126,7 +150,6 @@ See [docs/contributing.md](docs/contributing.md): add a company, a city, or an a
 
 ## Roadmap
 
-Phase 2 (done, except as listed below): dashboard, paste-to-lead, `.eml` import, answers bank, discovery. Not yet: HTMX (needs a vendored download; the dashboard uses plain forms), per-lead application pack, Wikidata and startup-news RSS discovery. Phase 3: switcher mode, more city packs, remote feeds,
-server setup. Phase 4: feedback loop, skill-gap plans, weekly reports. Optional account-based plugins (IMAP, Telegram, ntfy, scheduled Action) only on request.
+Phase 2 (done, except as listed below): dashboard, paste-to-lead, `.eml` import, answers bank, discovery. Not yet: HTMX (needs a vendored download; the dashboard uses plain forms), per-lead application pack, Wikidata and startup-news RSS discovery. Phase 3 (done): switcher mode, referrals, remote feeds, more city packs, server docs and the agent kit. Phase 4: feedback loop, skill-gap plans, weekly reports. Optional account-based plugins (IMAP, Telegram, ntfy, scheduled Action) only on request.
 
 MIT licensed.

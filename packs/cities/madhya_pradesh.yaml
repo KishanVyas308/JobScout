@@ -1,0 +1,12 @@
+cities:
+  - name: Indore
+    state: Madhya Pradesh
+    aliases: []
+    micro_markets:
+      - {name: Vijay Nagar, aliases: [Vijaynagar]}
+      - {name: Super Corridor, aliases: [Super Corridor Indore]}
+      - {name: Palasia, aliases: []}
+  - {name: Bhopal, state: Madhya Pradesh, aliases: []}
+  - {name: Jabalpur, state: Madhya Pradesh, aliases: []}
+  - {name: Gwalior, state: Madhya Pradesh, aliases: []}
+  - {name: Ujjain, state: Madhya Pradesh, aliases: []}

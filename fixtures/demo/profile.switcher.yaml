@@ -1,0 +1,22 @@
+# SYNTHETIC demo profile for switcher mode. Not a real person.
+mode: switcher
+location: {home_city: Ahmedabad, accepted_cities: [Gandhinagar], include_hubs: true}
+relocation: {willing: true, conditions: ""}
+targets: {role_families: [backend, devops]}
+skills: []
+bond: {max_months: 0}
+company_types: [product, startup]
+deal_breakers: [night_shift, us_hours, contract_only]
+remote: {opt_in: false}
+blocklist: []
+switcher:
+  years_experience: 4
+  level: mid
+  skills_depth: {Python: 4, Django: 4, SQL: 3, Docker: 3, AWS: 2, PostgreSQL: 3, Git: 4}
+  current_ctc: {fixed: 1400000, variable: 100000, esop: null}
+  expected_ctc_annual: 1800000
+  notice_days: 60
+  buyout_possible: false
+  current_employer: Banyan Demo Tech
+  employer_blocklist: [Kite Demo Labs]
+  discreet: false

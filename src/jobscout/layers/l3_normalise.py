@@ -135,13 +135,11 @@ def parse_pay(text: str, is_intern: bool = False) -> list[dict]:
 # ------------------------------------------------------------------ notice
 def parse_notice_days(text: str) -> int | None:
     low = (text or "").lower()
-    if re.search(r"immediate(ly)?\s*(joiners?|joining|available)|join immediately|0\s*days? notice", low):
-        return 0
     m = re.search(r"(\d+)\s*(days?|weeks?|months?)\s*(?:max(?:imum)?|or less|notice)", low) or re.search(
         r"notice\s*(?:period)?\s*(?:of|up to|upto|:|-)?\s*(?:max(?:imum)?\s*)?(\d+)\s*(days?|weeks?|months?)", low
     )
-    if not m:
-        return None
+    if not m:   # no explicit number: "immediate joiners" means 0
+        return 0 if re.search(r"immediate(ly)?\s*(joiners?|joining|available)|join immediately|0\s*days? notice", low) else None
     n, unit = int(m[1]), m[2]
     return n * (30 if unit.startswith("month") else 7 if unit.startswith("week") else 1)
 
@@ -291,6 +289,8 @@ def normalise_job(raw: dict, company: dict, cities: CityDB, tax: Taxonomy) -> di
         "stipend": stipend,
         "ctc": ctc,
         "notice_days": parse_notice_days(blob),
+        # "immediate joiners preferred" is a wish, not a hard limit
+        "notice_soft": bool(re.search(r"immediate\W+(?:joiners?|joining)\W+(?:are\s+|is\s+)?(?:preferred|a plus|desirable|welcome)", blob, re.I)),
         "eligibility": parse_eligibility(blob),
         "bond": parse_bond(blob),
         "skills": tax.extract(blob),

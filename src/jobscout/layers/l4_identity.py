@@ -15,6 +15,12 @@ from ..textutil import norm_title
 TRACKED = ("title", "city_key", "pay", "exp", "bond", "skills", "batches")
 
 
+def _ntitle(norm: dict) -> str:
+    """Feeds list many employers under one pseudo-company, so the employer is part of the identity key."""
+    key = norm.get("employer_key")
+    return norm_title(norm["title"]) + (f" @{key}" if key else "")
+
+
 def fingerprint(company_id: int, title: str, city_key: str, ext_id: str) -> str:
     return hashlib.sha1(f"{company_id}|{norm_title(title)}|{city_key}|{ext_id}".encode()).hexdigest()
 
@@ -47,6 +53,7 @@ def upsert_job(conn: sqlite3.Connection, company_id: int, source: str, ext_id: s
     """Insert or update one job. Returns (fingerprint, event) with event in
     new | edited | reopened | reposted | duplicate | unchanged."""
     row = conn.execute("SELECT * FROM jobs WHERE company_id=? AND ext_id=?", (company_id, ext_id)).fetchone()
+    nt = _ntitle(norm)
     blob = json.dumps(norm, ensure_ascii=False)
     if row:
         fp = row["fingerprint"]
@@ -55,17 +62,16 @@ def upsert_job(conn: sqlite3.Connection, company_id: int, source: str, ext_id: s
         if row["status"] == "closed":
             conn.execute("UPDATE jobs SET status='open', closed_at=NULL, reopened_at=?, last_seen=?, data=?, title=?, "
                          "ntitle=?, city_key=?, url=? WHERE fingerprint=?",
-                         (now, now, blob, norm["title"], norm_title(norm["title"]), norm["city_key"], norm["url"], fp))
+                         (now, now, blob, norm["title"], nt, norm["city_key"], norm["url"], fp))
             _event(conn, fp, run_id, "reopened", "", now)
             return fp, "reopened"
         conn.execute("UPDATE jobs SET last_seen=?, data=?, title=?, ntitle=?, city_key=?, url=? WHERE fingerprint=?",
-                     (now, blob, norm["title"], norm_title(norm["title"]), norm["city_key"], norm["url"], fp))
+                     (now, blob, norm["title"], nt, norm["city_key"], norm["url"], fp))
         if diff:
             _event(conn, fp, run_id, "edited", ",".join(diff), now)
             return fp, "edited"
         return fp, "unchanged"
 
-    nt = norm_title(norm["title"])
     twin = conn.execute("SELECT * FROM jobs WHERE company_id=? AND ntitle=? AND city_key=? ORDER BY first_seen LIMIT 1",
                         (company_id, nt, norm["city_key"])).fetchone()
     if twin:

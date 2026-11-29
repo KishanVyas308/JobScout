@@ -1,0 +1,11 @@
+# ~/.config/systemd/user/jobscout-dashboard.service  (optional; keeps the dashboard on localhost)
+# Reach it from another machine with an SSH tunnel:  ssh -L 8765:127.0.0.1:8765 you@server
+[Unit]
+Description=JobScout local dashboard
+
+[Service]
+ExecStart=%h/.local/bin/jobscout serve --host 127.0.0.1 --port 8765
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

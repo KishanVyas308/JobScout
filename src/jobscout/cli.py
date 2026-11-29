@@ -13,7 +13,7 @@ from pathlib import Path
 
 from urllib.parse import urlparse
 
-from . import __version__, demo as demo_mod, digest as digest_mod, discovery, emailimport, guards, paste as paste_mod
+from . import __version__, referrals, demo as demo_mod, digest as digest_mod, discovery, emailimport, guards, paste as paste_mod
 from .config import data_dir, home_dir, iso, load_config, parse_iso, utcnow
 from .db import connect
 from .layers import l0_profile, l3_normalise, l5_filters, l6_scoring, l9_action
@@ -85,7 +85,7 @@ def cmd_init(a, ctx: Ctx):
 
 
 def cmd_demo(a, ctx: Ctx):
-    prof = demo_mod.install_profile(ctx.home, force=a.force)
+    prof = demo_mod.install_profile(ctx.home, force=a.force or a.mode == "switcher", mode=a.mode)
     added = sum(upsert_company(ctx.conn, c, "demo") for c in demo_mod.demo_companies())
     primed = demo_mod.prime_cache(ctx.home / "cache", day=a.day)
     emit(ctx, {"profile": str(prof), "companies_added": added, "fixtures_primed": primed, "day": a.day},
@@ -127,6 +127,10 @@ def _fmt_lead(d: dict, i: int) -> str:
     if d["note"]:
         L.append(f"      NOTE: {d['note']}")
     L += [f"      · {w}" for w in d["why"][:4]]
+    if d.get("referrals"):
+        L.append(f"      you know {len(d['referrals'])} at this company: " + ", ".join(r["name"] for r in d["referrals"]) + f"   (jobscout referral {d['id']})")
+    if d.get("via") in ("remotive", "remoteok"):
+        L.append("      via " + {"remotive": "Remotive", "remoteok": "RemoteOK"}[d["via"]])
     if d["gaps"]:
         L.append("      gaps: " + ", ".join(d["gaps"]))
     if d["warnings"]:
@@ -210,6 +214,10 @@ def cmd_attention(a, ctx: Ctx):
 
 
 def cmd_digest(a, ctx: Ctx):
+    prof = ctx.profile()
+    if prof["mode"] == "switcher" and prof["switcher"].get("discreet") and not a.force:
+        print("Discreet mode is on: no digest file is written. Use `jobscout today`, or --force to write one anyway.", file=sys.stderr)
+        return 2
     items = l9_action.today(ctx.conn, ctx.cfg, ctx.now, mark=False)
     paths = digest_mod.write_digest(ctx.conn, ctx.cfg, ctx.now, items, Path(a.out) if a.out else ctx.home / "digests")
     emit(ctx, paths, f"Wrote {paths['markdown']} and {paths['html']}")
@@ -298,13 +306,75 @@ def cmd_import(a, ctx: Ctx):
 
 
 def cmd_serve(a, ctx: Ctx):
+    import ipaddress
+    from . import auth
     from .dashboard.app import create_app
-    app = create_app(ctx.home)
+    loopback = a.host in ("127.0.0.1", "localhost", "::1")
+    if not loopback:
+        try:
+            ip = ipaddress.ip_address(a.host)
+        except ValueError:
+            print("--host must be 127.0.0.1 or one private-network IP address (not a name, not 0.0.0.0).", file=sys.stderr)
+            return 2
+        if ip.is_unspecified or not ip.is_private:
+            print("Refusing to bind a public or wildcard address. Use a private IP (10.x, 172.16-31.x, 192.168.x).", file=sys.stderr)
+            return 2
+        if not auth.enabled(ctx.home):
+            print("Private-network mode needs a local password first: run `jobscout set-password`.", file=sys.stderr)
+            return 2
+        print("Note: this is plain HTTP; the password and your leads are readable on that network. "
+              "Prefer an SSH tunnel (ssh -L 8765:127.0.0.1:8765 host) unless you trust the network.", file=sys.stderr)
+    app = create_app(ctx.home, allowed_hosts=tuple(a.allow_host or ()))
     print(f"JobScout dashboard on http://{a.host}:{a.port}  (Ctrl+C to stop)")
-    if a.host not in ("127.0.0.1", "localhost", "::1"):
-        print("Refusing to bind beyond localhost: private-network mode with a local password arrives in Phase 3.", file=sys.stderr)
-        return 2
     app.run(host=a.host, port=a.port, debug=False)
+    return 0
+
+
+def cmd_set_password(a, ctx: Ctx):
+    import getpass
+    from . import auth
+    pw = sys.stdin.readline().rstrip("\n") if a.stdin else getpass.getpass("New dashboard password (min 8 chars): ")
+    auth.set_password(ctx.home, pw)
+    emit(ctx, {"ok": True}, "Password saved (salted hash, local). The dashboard now asks for it.")
+    return 0
+
+
+def cmd_connections(a, ctx: Ctx):
+    r = referrals.import_linkedin_csv(ctx.conn, Path(a.file))
+    emit(ctx, r, f"Imported {r['imported']} connections across {r['companies']} companies (local only).")
+    return 0
+
+
+def cmd_referral(a, ctx: Ctx):
+    d = l9_action.explain_lead(ctx.conn, l9_action.resolve(ctx.conn, a.id))
+    people = referrals.match(ctx.conn, d.get("company", ""), 10)
+    out = {"lead": d["title"], "company": d.get("company"), "contacts": people,
+           "drafts": [referrals.draft_ask(p, d["title"], d.get("company", "")) for p in people]}
+    emit(ctx, out, (f"You know {len(people)} people at {d.get('company')}:\n" + "\n\n".join(
+        f"- {p['name']} ({p['position']})\n  Draft (review, then send it yourself):\n  " + dr.replace("\n", "\n  ")
+        for p, dr in zip(people, out["drafts"]))) if people else "No connections found at that company. (Import yours with `jobscout connections <csv>`.)")
+    return 0
+
+
+def cmd_feed(a, ctx: Ctx):
+    from .sources import FEEDS
+    notes = {"remotive": "Remotive asks for attribution and light use; leads are labelled 'via Remotive'.",
+             "remoteok": "RemoteOK requires linking back and crediting it; leads are labelled 'via RemoteOK'."}
+    if a.feed_cmd == "list":
+        rows = {n: bool(ctx.conn.execute("SELECT 1 FROM companies WHERE ats=? AND added_via='feed'", (n,)).fetchone()) for n in FEEDS}
+        emit(ctx, rows, "\n".join(f"{n}: {'on' if on else 'off'}" for n, on in rows.items()))
+        return 0
+    label = f"{FEEDS[a.name]} (feed)"
+    if a.feed_cmd == "enable":
+        upsert_company(ctx.conn, {"name": label, "ats": a.name, "priority": "normal"}, "feed")
+        ctx.conn.execute("UPDATE companies SET added_via='feed' WHERE name=?", (label,))
+        ctx.conn.commit()
+        warn = "" if ctx.profile()["remote"].get("opt_in") else " Remote roles stay hidden until you opt in to remote in profile.yaml."
+        emit(ctx, {"enabled": a.name}, f"Enabled {a.name}. {notes[a.name]}{warn} Check its terms yourself before heavy use.")
+    else:
+        ctx.conn.execute("UPDATE companies SET ats='' WHERE name=?", (label,))
+        ctx.conn.commit()
+        emit(ctx, {"disabled": a.name}, f"Disabled {a.name} (past leads are kept).")
     return 0
 
 
@@ -412,6 +482,7 @@ def build_parser() -> argparse.ArgumentParser:
     s = sp.add_parser("demo", help="load synthetic demo data (works offline)")
     s.add_argument("--day", type=int, choices=(1, 2), default=1, help="1 = first snapshot, 2 = the next day's changes")
     s.add_argument("--force", action="store_true", help="overwrite profile.yaml with the demo profile")
+    s.add_argument("--mode", choices=("fresher", "switcher"), default="fresher", help="which synthetic profile to load")
     s.set_defaults(fn=cmd_demo)
 
     s = sp.add_parser("scan", help="collect jobs from your companies (incremental)")
@@ -458,6 +529,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sp.add_parser("digest", help="write a Markdown + HTML digest file")
     s.add_argument("--out")
+    s.add_argument("--force", action="store_true", help="write even in discreet mode")
     s.set_defaults(fn=cmd_digest)
 
     s = sp.add_parser("company", help="manage your company list")
@@ -466,7 +538,7 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("name")
     c.add_argument("--website")
     c.add_argument("--careers-url")
-    c.add_argument("--ats", choices=list(ADAPTERS))
+    c.add_argument("--ats", choices=[n for n in ADAPTERS if n not in ("remotive", "remoteok")])
     c.add_argument("--token", help="ATS board name, e.g. the Greenhouse board token")
     c.add_argument("--city")
     c.add_argument("--type", choices=["product", "startup", "gcc", "mnc", "service", "local_software_house"])
@@ -484,10 +556,26 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("file")
     s.add_argument("--force", action="store_true")
     s.set_defaults(fn=cmd_import)
-    s = sp.add_parser("serve", help="local dashboard (localhost only)")
+    s = sp.add_parser("serve", help="local dashboard (localhost; or a private IP with a local password)")
     s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--allow-host", action="append", help="extra Host header to accept (private-network mode)")
     s.add_argument("--port", type=int, default=8765)
     s.set_defaults(fn=cmd_serve)
+    s = sp.add_parser("set-password", help="set a local dashboard password (needed for private-network mode)")
+    s.add_argument("--stdin", action="store_true", help="read the password from stdin (for scripts)")
+    s.set_defaults(fn=cmd_set_password)
+    s = sp.add_parser("connections", help="import your LinkedIn connections CSV (local file) for referral matching")
+    s.add_argument("file")
+    s.set_defaults(fn=cmd_connections)
+    s = sp.add_parser("referral", help="people you know at a lead's company, with draft asks (nothing is sent)")
+    s.add_argument("id")
+    s.set_defaults(fn=cmd_referral)
+    s = sp.add_parser("feed", help="opt in to a remote job feed (remotive, remoteok)")
+    fs = s.add_subparsers(dest="feed_cmd", required=True)
+    fs.add_parser("list")
+    for k in ("enable", "disable"):
+        fs.add_parser(k).add_argument("name", choices=["remotive", "remoteok"])
+    s.set_defaults(fn=cmd_feed)
     s = sp.add_parser("paste", help="turn pasted job text (stdin or --file) into a lead")
     s.add_argument("--file")
     s.add_argument("--company", help="employer name if the text does not say")

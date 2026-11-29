@@ -1,0 +1,10 @@
+# Pune and Mumbai are in hubs.yaml (Tier C by default for freshers).
+cities:
+  - name: Nagpur
+    state: Maharashtra
+    aliases: []
+    micro_markets:
+      - {name: MIHAN, aliases: [Mihan SEZ]}
+  - {name: Nashik, state: Maharashtra, aliases: [Nasik]}
+  - {name: Chhatrapati Sambhajinagar, state: Maharashtra, aliases: [Aurangabad, Sambhajinagar]}
+  - {name: Kolhapur, state: Maharashtra, aliases: []}
