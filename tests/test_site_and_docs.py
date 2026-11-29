@@ -75,3 +75,25 @@ def test_versions_agree():
 def test_readme_status_table_does_not_overclaim():
     for honest in ("Never run live", "Not tested by me", "Thin."):
         assert honest in README
+
+
+def test_site_and_docs_invite_contributors_and_the_links_exist():
+    for needle in ('id="contribute"', "Good first task", "Public pages only", "contributing.md", "/issues"):
+        assert needle in SITE, needle
+    assert "Contributors welcome" in README and "Come and help" in README
+    guide = (ROOT / "docs" / "contributing.md").read_text()
+    for heading in ("Start in ten minutes", "Ground rules", "Add a company", "Add a city", "Try it and report back"):
+        assert heading in guide, heading
+    for path in ("CODE_OF_CONDUCT.md", ".github/ISSUE_TEMPLATE/tried-it.md", ".github/PULL_REQUEST_TEMPLATE.md"):
+        assert (ROOT / path).exists(), path
+    # every local file the site links to must exist in the repo
+    for target in re.findall(r"github\.com/KishanVyas308/JobScout/blob/main/([\w./-]+)", SITE):
+        assert (ROOT / target).exists(), target
+
+
+def test_lime_used_as_text_is_the_readable_shade():
+    """Bright lime fails contrast as text on light backgrounds. It may be text only on the dark panels (code, straight talk)."""
+    for css, name in ((SITE, "index.html"), ((ROOT / "src/jobscout/dashboard/static/style.css").read_text(), "style.css")):
+        for line in css.splitlines():
+            if re.search(r"(?<![-\w])color:var\(--(?:lime|limed|accent)\)", line):
+                assert ".code" in line or ".talk" in line, f"{name}: {line.strip()[:80]}"

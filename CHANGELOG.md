@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1
+- **New look**, taken from a warm, lime-accented editorial style: the website (`index.html`) is redesigned (app-window hero with itemised score, sticker, ticker, "straight talk" card, contribute section, FAQ) and the app uses the same palette.
+- **Open to everyone:** a welcoming contributing guide with ten-minute start and task table, a code of conduct, an "I tried it" issue template, and a Contribute section in the README and on the site.
+- Contrast fix: lime used as text now uses a darker, readable green.
+
 ## 0.6.0
 - **The app does everything now.** Plain `jobscout` opens it in your browser: a first-run setup form (or "Try with demo data"), **Add a company by pasting a link** (Greenhouse, Lever and Ashby boards are recognised; anything else becomes a careers page), a **Scan now** button that runs in the background, a Settings page, and an **Add** page for pasted job posts and earlier applications.
 - **Record applications you made before using JobScout:** Add page or `jobscout applied "Company" --role "..." --date YYYY-MM-DD`. They are hidden from suggestions and get a follow-up date.

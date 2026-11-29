@@ -4,7 +4,7 @@
 A free job finder that runs on <i>your</i> computer. It ranks openings for software freshers in Ahmedabad and across India,<br>
 explains every score, warns you about risky offers, and remembers what you have already dealt with.
 </p>
-<p align="center"><sub>No account · No API key · No tracking · Nothing leaves your PC · MIT licence</sub></p>
+<p align="center"><sub>No account · No API key · No tracking · Nothing leaves your PC · MIT licence · <b>Contributors welcome</b></sub></p>
 
 ---
 
@@ -201,12 +201,33 @@ Version 0.6. 260+ offline tests pass. The table is what has actually been tried.
 
 [`index.html`](index.html) is a single self-contained page (no build step, no external files). To publish it free on GitHub Pages: **Settings → Pages → Deploy from a branch → `main` / root**. It will appear at `https://<your-username>.github.io/JobScout/`. Any static host (Netlify, Cloudflare Pages, an S3 bucket) works the same way: upload the file.
 
-## Contributing
+## Come and help (everyone is welcome)
 
-Add a verified company, a city or an adapter: see [docs/contributing.md](docs/contributing.md). Check your pack with `jobscout pack check` before opening a pull request. Report a broken page or board with the issue templates. AI agents working in this repo must follow [AGENTS.md](AGENTS.md) (never auto-apply, never contact anyone, never add a key-based source); skills and subagents are in `.claude/` and `skills/`.
+JobScout is free, MIT licensed and built in the open. It gets better with every company, city and bug someone adds, and **you do not need to be an expert**. If you are a fresher looking for work, you already know what is missing.
+
+| You could… | Takes | Needs |
+|---|---|---|
+| **Add a company** in your city: verify its public careers page or job board and add one row to a pack | 15 min | A browser |
+| **Add your city**: aliases and neighbourhoods, a few lines of YAML | 15 min | A text editor |
+| **Try it and report back**, especially on **Windows or Linux**, which I have not tested | 20 min | The demo |
+| **Improve the words**: clearer docs, screenshots, Hindi or Gujarati translations | any | No code |
+| **Teach it a careers page** it cannot read: save the layout as a test, adjust the parser | 1-2 h | Python |
+| **Build a source, score rule or agent skill**, with tests and a saved fixture | a weekend | Python |
+
+**Ground rules:** public pages only · no API keys or accounts · verified data only (no copied directories) · tests for every change · never put personal data in an issue or a pull request · be kind.
+
+**Start in ten minutes:**
+```bash
+git clone https://github.com/KishanVyas308/JobScout && cd JobScout
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e ".[dev]"
+pytest -q                 # everything passes offline
+jobscout pack check       # validates the city and company packs
+```
+Then read [docs/contributing.md](docs/contributing.md), pick a row from the table, and open a pull request or an issue. Small, honest contributions are the best kind. AI agents working in this repo must follow [AGENTS.md](AGENTS.md); skills and subagents are in `.claude/` and `skills/`. Please be kind: see the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## More
 
-[Server and deployment](docs/server.md) · [Source cards](docs/sources/) (what each data source is, its terms, and whether it was checked live) · [Changelog](CHANGELOG.md)
+[Contributing guide](docs/contributing.md) · [Server and deployment](docs/server.md) · [Source cards](docs/sources/) (what each data source is, its terms, and whether it was checked live) · [Changelog](CHANGELOG.md)
 
-MIT licensed. Made for the people who are tired of refreshing five job sites.
+MIT licensed. Made for everyone who is tired of refreshing five job sites. Built in the open; come and help.

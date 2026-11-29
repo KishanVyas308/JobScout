@@ -1,5 +1,5 @@
 ## What changed
-<!-- one or two sentences -->
+<!-- one or two sentences. First pull request? Welcome! Small is perfect. -->
 
 ## Checklist
 - [ ] `pytest -q` passes offline and `jobscout pack check` is OK
