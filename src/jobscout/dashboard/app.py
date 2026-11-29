@@ -88,6 +88,7 @@ def create_app(home: Path, now_fn=None, allowed_hosts: tuple[str, ...] = ()) -> 
     @app.after_request
     def headers(r):
         r.headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data:; style-src 'self'; frame-ancestors 'none'; form-action 'self'"
+        r.headers["X-JobScout"] = "1"                 # lets a second `jobscout` find this one instead of fighting for the port
         r.headers["X-Content-Type-Options"] = "nosniff"
         r.headers["Referrer-Policy"] = "no-referrer"
         return r

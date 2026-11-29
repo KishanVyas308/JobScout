@@ -194,6 +194,7 @@ Version 0.6. 260+ offline tests pass. The table is what has actually been tried.
 | A company shows errors | `jobscout attention`. After 3 failures it is paused; the cause is usually a changed page or board name |
 | A careers page finds nothing | Its openings may load with JavaScript. Use the company's job board if it has one, or paste the lead |
 | I edited `profile.yaml` | `jobscout rescore` |
+| `Address already in use` / port busy | Fixed in 0.6.3: JobScout now uses the next free port by itself (8766, 8767, ...) and opens that one. Run `jobscout` again and it reuses the window that is already open. Choose a port with `jobscout --port 9000`. Still seeing the old error? Update your copy: `git pull` |
 | I want to start over | Delete `~/.jobscout` (or the folder you gave to `--home`) |
 | Remote jobs are missing | They are off by default (many remote fresher offers are fake). Set `remote: {opt_in: true}` in `profile.yaml` |
 

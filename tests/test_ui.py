@@ -269,14 +269,117 @@ def test_security_checks_still_apply_to_the_new_routes(tmp_path):
 
 
 # ---------------------------------------------------------------- launching
-def test_plain_jobscout_opens_the_dashboard_in_the_browser(tmp_path, monkeypatch):
-    opened, ran = [], []
+import socket
+from werkzeug.serving import make_server
+
+
+def free_port() -> int:
+    with socket.socket() as sk:
+        sk.bind(("127.0.0.1", 0))
+        return sk.getsockname()[1]
+
+
+@pytest.fixture
+def launch(tmp_path, monkeypatch):
+    """Run `jobscout serve` for real, but never block and never open a real browser."""
+    opened, served = [], []
     import webbrowser
     monkeypatch.setattr(webbrowser, "open", lambda url: opened.append(url))
-    monkeypatch.setattr("flask.Flask.run", lambda self, **kw: ran.append(kw))
+    real_make_server = make_server
+
+    def fake_make_server(host, port, app, **kw):
+        srv = real_make_server(host, port, app, **kw)          # really binds the port (so busy-port logic is real) ...
+        srv.serve_forever = lambda *a, **k: served.append(srv.server_port)   # ... but never blocks the test
+        return srv
+    monkeypatch.setattr("jobscout.cli.make_server", fake_make_server)
     monkeypatch.setattr("sys.argv", ["jobscout", "--home", str(tmp_path / "h")])
-    monkeypatch.setattr(threading.Timer, "start", lambda self: self.function())              # fire the timer immediately
-    assert main(["--home", str(tmp_path / "h")]) == 0
-    assert opened == ["http://127.0.0.1:8765"] and ran[0]["host"] == "127.0.0.1"
-    opened.clear()
-    assert main(["--home", str(tmp_path / "h"), "serve", "--no-open"]) == 0 and opened == []
+
+    def run(*extra, plain=False):
+        argv = ["--home", str(tmp_path / "h"), *([] if plain else ["serve"]), *extra]
+        return main(argv)
+    run.opened, run.served = opened, served
+    return run
+
+
+def test_plain_jobscout_opens_the_dashboard_in_the_browser(launch, monkeypatch):
+    port = free_port()
+    monkeypatch.setattr("jobscout.cli.DEFAULT_PORT", port)
+    assert launch(plain=True) == 0
+    assert launch.opened == [f"http://127.0.0.1:{port}"] and launch.served == [port]
+    launch.opened.clear()
+    assert launch("--no-open", "--port", str(free_port())) == 0 and launch.opened == []
+
+
+def test_busy_default_port_uses_the_next_free_one_and_opens_that_one(launch, monkeypatch, capsys):
+    """The reported bug: port 8765 taken by another program made `jobscout` crash and open the wrong site."""
+    other = socket.socket()
+    other.bind(("127.0.0.1", 0)); other.listen(5)
+    busy = other.getsockname()[1]
+    try:
+        monkeypatch.setattr("jobscout.cli.DEFAULT_PORT", busy)
+        assert launch(plain=True) == 0
+    finally:
+        other.close()
+    port = launch.served[0]
+    assert port != busy and busy < port <= busy + 19
+    assert launch.opened == [f"http://127.0.0.1:{port}"]                       # never the busy port
+    assert f"Port {busy} is used by another program" in capsys.readouterr().out
+
+
+def test_second_launch_reuses_a_running_jobscout_instead_of_starting_another(launch, tmp_path, monkeypatch, capsys):
+    import threading
+    app = create_app(tmp_path / "h", now_fn=lambda: T0)
+    srv = make_server("127.0.0.1", 0, app, threaded=True)
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        running = srv.server_port
+        monkeypatch.setattr("jobscout.cli.DEFAULT_PORT", running)
+        assert launch(plain=True) == 0
+        assert launch.served == []                                                # no second server was started
+        assert launch.opened == [f"http://127.0.0.1:{running}"]
+        assert "already running" in capsys.readouterr().out
+    finally:
+        srv.shutdown()
+
+
+def test_explicit_busy_port_is_refused_with_a_helpful_message(launch, capsys):
+    other = socket.socket()
+    other.bind(("127.0.0.1", 0)); other.listen(5)
+    busy = other.getsockname()[1]
+    try:
+        assert launch("--port", str(busy)) == 2
+    finally:
+        other.close()
+    err = capsys.readouterr().err
+    assert f"Port {busy} is in use by another program" in err and f"--port {busy + 1}" in err
+    assert launch.opened == [] and launch.served == []                            # the browser never opens when nothing started
+
+
+def test_no_free_port_in_range_is_reported(launch, monkeypatch, capsys):
+    monkeypatch.setattr("jobscout.cli._probe_port", lambda host, port: "other")
+    assert launch(plain=True) == 2
+    assert "No free port found" in capsys.readouterr().err and launch.opened == []
+
+
+def test_probe_tells_free_other_and_jobscout_apart(tmp_path):
+    import threading
+    from jobscout.cli import _probe_port
+    assert _probe_port("127.0.0.1", free_port()) == "free"
+    plain = socket.socket()
+    plain.bind(("127.0.0.1", 0)); plain.listen(5)
+    try:
+        assert _probe_port("127.0.0.1", plain.getsockname()[1]) == "other"        # accepts but never answers HTTP
+    finally:
+        plain.close()
+    srv = make_server("127.0.0.1", 0, create_app(tmp_path / "h", now_fn=lambda: T0), threaded=True)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        assert _probe_port("127.0.0.1", srv.server_port) == "jobscout"
+    finally:
+        srv.shutdown()
+
+
+def test_every_response_carries_the_jobscout_marker(tmp_path):
+    app, c = app_for(tmp_path / "h")
+    assert c.get("/setup").headers["X-JobScout"] == "1" and c.get("/nope").headers["X-JobScout"] == "1"

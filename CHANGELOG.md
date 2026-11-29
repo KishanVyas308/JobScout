@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.3
+- **Fixed: `jobscout` crashed with "Address already in use" when port 8765 was taken, and still opened your browser on whatever app owned that port.** Now: if a JobScout is already running there, it opens that one instead of starting a second; if another program has the port, it quietly uses the next free port and tells you; the browser opens only after the server has really started. With an explicit `--port` that is busy, it stops with a clear message and a suggestion. Startup messages show immediately even when output is logged.
+
 ## 0.6.2
 - **The deployed site is now proper.** Cloudflare was publishing the *whole repository* (source, tests, README) and answering every unknown address, even `/robots.txt` and `/favicon.ico`, with the home page. The website now lives in `site/` (with `wrangler.toml` telling Cloudflare to publish only that folder) and has a real 404 page, `robots.txt`, `sitemap.xml`, favicon set, web manifest, security headers and a 1200x630 social-preview image, so shared links show a proper card.
 - Page: scales up on large screens, skip-to-content link, light/dark theme colours, structured data.

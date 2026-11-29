@@ -13,6 +13,8 @@ from pathlib import Path
 
 from urllib.parse import urlparse
 
+from werkzeug.serving import make_server
+
 from . import __version__, service, gaps as gaps_mod, packcheck, referrals, report as report_mod, demo as demo_mod, digest as digest_mod, discovery, emailimport, guards, paste as paste_mod
 from .config import data_dir, home_dir, iso, load_config, parse_iso, utcnow
 from .db import connect
@@ -473,8 +475,41 @@ def cmd_applied(a, ctx: Ctx):
     return 0
 
 
+DEFAULT_PORT = 8765
+
+
+def _probe_port(host: str, port: int) -> str:
+    """'free' (nothing listening), 'jobscout' (a JobScout dashboard answers), or 'other' (some other program)."""
+    import http.client
+    import socket
+    try:
+        socket.create_connection((host, port), timeout=0.5).close()
+    except OSError:
+        return "free"
+    try:
+        conn = http.client.HTTPConnection(host, port, timeout=1.0)
+        conn.request("GET", "/", headers={"Host": f"{host}:{port}"})
+        marker = conn.getresponse().getheader("X-JobScout")
+        conn.close()
+        return "jobscout" if marker else "other"
+    except (OSError, http.client.HTTPException):
+        return "other"
+
+
+def _open_browser(url: str) -> None:
+    import webbrowser
+    try:
+        webbrowser.open(url)
+    except Exception:                                 # no browser available (SSH session, container): the URL is printed above
+        pass
+
+
 def cmd_serve(a, ctx: Ctx):
     import ipaddress
+    try:
+        sys.stdout.reconfigure(line_buffering=True)      # show the URL immediately even when output is piped or logged
+    except (AttributeError, ValueError):
+        pass
     from . import auth
     from .dashboard.app import create_app
     loopback = a.host in ("127.0.0.1", "localhost", "::1")
@@ -493,12 +528,42 @@ def cmd_serve(a, ctx: Ctx):
         print("Note: this is plain HTTP; the password and your leads are readable on that network. "
               "Prefer an SSH tunnel (ssh -L 8765:127.0.0.1:8765 host) unless you trust the network.", file=sys.stderr)
     app = create_app(ctx.home, allowed_hosts=tuple(a.allow_host or ()))
-    url = f"http://{'127.0.0.1' if a.host == 'localhost' else a.host}:{a.port}"
+    shown = "127.0.0.1" if a.host == "localhost" else a.host
+    explicit = a.port is not None
+    start = a.port or DEFAULT_PORT
+    server = None
+    for port in ([start] if explicit else range(start, start + 20)):
+        state = _probe_port(shown, port)
+        if state == "jobscout":                      # a JobScout is already open there: use it, do not start a second
+            url = f"http://{shown}:{port}"
+            print(f"JobScout is already running at {url}. Opening it.")
+            if not a.no_open:
+                _open_browser(url)
+            return 0
+        if state == "free":
+            try:
+                server = make_server(a.host, port, app, threaded=True)
+                break
+            except OSError:
+                pass                                   # lost a race for the port: treat as busy
+        if explicit:
+            print(f"Port {port} is in use by another program. Pick a different one, for example: jobscout --port {port + 1}", file=sys.stderr)
+            return 2
+    if server is None:
+        print(f"No free port found between {start} and {start + 19}. Free one up, or choose one with --port.", file=sys.stderr)
+        return 2
+    if port != start:
+        print(f"Port {start} is used by another program, so JobScout is using port {port} instead.")
+    url = f"http://{shown}:{port}"
     print(f"JobScout is open at {url}   (press Ctrl+C here to stop it)")
     if not a.no_open:
-        import threading, webbrowser
-        threading.Timer(1.0, lambda: webbrowser.open(url)).start()
-    app.run(host=a.host, port=a.port, debug=False)
+        _open_browser(url)                             # only now: the port is bound, so the browser cannot land on someone else's app
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped.")
+    finally:
+        server.server_close()
     return 0
 
 
@@ -763,7 +828,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--allow-host", action="append", help="extra Host header to accept (private-network mode)")
     s.add_argument("--no-open", action="store_true", help="do not open the browser automatically")
-    s.add_argument("--port", type=int, default=8765)
+    s.add_argument("--port", type=int, help=f"port to use (default {DEFAULT_PORT}; if that is busy JobScout picks the next free one)")
     s.set_defaults(fn=cmd_serve)
     s = sp.add_parser("feedback", help="what your skips and saves have taught the scorer; filter suggestions; reset")
     fb = s.add_subparsers(dest="feedback_cmd", required=True)
