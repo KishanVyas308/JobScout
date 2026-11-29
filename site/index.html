@@ -5,9 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JobScout: free, private job leads for freshers in India</title>
 <meta name="description" content="JobScout is a free, open-source job finder that runs on your own computer. It ranks openings for freshers in Ahmedabad and across India, explains every score, and warns you about risky offers. Contributors welcome.">
-<meta name="theme-color" content="#F6F4EE" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#12140F" media="(prefers-color-scheme: dark)">
-<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="color-scheme" content="only light">
 <link rel="canonical" href="https://jobscout-9jk.pages.dev/">
 <meta property="og:site_name" content="JobScout">
 <meta property="og:type" content="website">
@@ -29,13 +28,11 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"JobScout","applicationCategory":"BusinessApplication","operatingSystem":"macOS, Linux, Windows (untested)","description":"A free, open-source, local-first job-lead finder for software freshers in India. It ranks openings, explains every score and warns about risky offers.","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"license":"https://opensource.org/license/mit","codeRepository":"https://github.com/KishanVyas308/JobScout","url":"https://jobscout-9jk.pages.dev/"}</script>
 <style>
 :root{
-  --paper:#F6F4EE; --band:#E9ECDD; --card:#FCFBF7; --ink:#1D1E1A; --mute:#5E5F56; --line:#DAD7CB;
-  --lime:#D8F25A; --limed:#8FB414; --limet:#566F00; --dark:#1F211B; --dark-t:#ECEDE4; --dark-m:#A9AC9C;
+  color-scheme:only light;
+  --paper:#FFFFFF; --band:#F4F5EE; --card:#FFFFFF; --ink:#1D1E1A; --mute:#5E5F56; --line:#DAD7CB;
+  --lime:#D8F25A; --limed:#8FB414; --limet:#566F00;
   --sans:"Avenir Next","Segoe UI Variable Display","Segoe UI",Roboto,system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
   --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
-}
-@media (prefers-color-scheme:dark){
-  :root{--paper:#12140F; --band:#191C14; --card:#1B1E16; --ink:#ECEDE4; --mute:#A4A698; --line:#2D3124; --dark:#0B0C08; --limet:#B8DC4E}
 }
 *{box-sizing:border-box}
 @media (min-width:1700px){html{font-size:112.5%}}
@@ -138,11 +135,11 @@ h2.t{font:600 clamp(2rem,4.6vw,3.3rem)/1.02 var(--sans);letter-spacing:-.05em;ma
 /* code */
 .try{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.4rem}
 .try h3{font:600 1.05rem/1.2 var(--sans);margin:0 0 .7rem}
-.code{position:relative;background:var(--dark);color:var(--dark-t);border-radius:.5rem;padding:1.4rem 1.4rem;font:400 .9rem/1.75 var(--mono);overflow-x:auto}
+.code{position:relative;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:.5rem;padding:1.4rem 1.4rem;font:400 .9rem/1.75 var(--mono);overflow-x:auto}
 .code pre{margin:0;white-space:pre-wrap;word-break:break-word}
-.code .m{color:var(--dark-m)}.code .hot{color:var(--lime)}
-.copy{position:absolute;top:.7rem;right:.7rem;font:600 .78rem/1 var(--sans);padding:.5rem .75rem;border-radius:.3rem;border:1px solid #ffffff3a;background:#ffffff12;color:var(--dark-t);cursor:pointer}
-.copy:hover{background:#ffffff26}
+.code .m{color:var(--mute)}.code .hot{color:var(--limet)}
+.copy{position:absolute;top:.7rem;right:.7rem;font:600 .78rem/1 var(--sans);padding:.5rem .75rem;border-radius:.3rem;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+.copy:hover{background:var(--band)}
 .try .code.first{padding-top:3rem}
 .fine{margin:1.2rem 0 0;font:500 .92rem/1.5 var(--sans);color:var(--mute)}
 code.i{font:500 .88em var(--mono);background:var(--line);color:var(--ink);padding:.2rem .55rem;border-radius:.25rem}
@@ -164,16 +161,16 @@ code.i{font:500 .88em var(--mono);background:var(--line);color:var(--ink);paddin
 .step p{margin:0;color:var(--mute)}
 
 /* straight talk */
-.talk{background:var(--dark);color:var(--dark-t);border-radius:.4rem;padding:clamp(1.6rem,4vw,3rem);display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:2.4rem}
+.talk{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:.4rem;padding:clamp(1.6rem,4vw,3rem);display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:2.4rem}
 .talk h2{font:600 clamp(1.9rem,3.8vw,2.8rem)/1.02 var(--sans);letter-spacing:-.05em;margin:0 0 1rem}
-.talk p{color:var(--dark-m);margin:0}
+.talk p{color:var(--mute);margin:0}
 .talk ul{margin:0;padding:0;list-style:none}
-.talk li{display:grid;grid-template-columns:1.6rem 1fr;gap:.6rem;padding:.85rem 0;border-top:1px solid #ffffff22}
+.talk li{display:grid;grid-template-columns:1.6rem 1fr;gap:.6rem;padding:.85rem 0;border-top:1px solid var(--line)}
 .talk li:first-child{border-top:0;padding-top:0}
-.talk li i{font-style:normal;font-weight:700;color:var(--lime)}
-.talk li i.no{color:#F2B25F}
-.talk li span{color:var(--dark-m)}
-.talk li b{display:block;color:var(--dark-t);font-weight:600}
+.talk li i{font-style:normal;font-weight:700;color:var(--limet)}
+.talk li i.no{color:#985000}
+.talk li span{color:var(--mute)}
+.talk li b{display:block;color:var(--ink);font-weight:600}
 
 /* contribute */
 .hello{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:2rem;align-items:end;margin-bottom:2.6rem}

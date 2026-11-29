@@ -1,6 +1,7 @@
 """The README and the landing page must stay truthful and self-contained."""
 from __future__ import annotations
 
+import json
 import re
 import tomllib
 from pathlib import Path
@@ -54,7 +55,7 @@ def test_site_is_self_contained_and_accessible():
     allowed = ("https://github.com/KishanVyas308/JobScout", SITE_URL)
     assert external and all(u.startswith(allowed) for u in external), external
     for needle in ('<html lang="en">', "<title>", 'name="description"', 'name="viewport"', "prefers-reduced-motion", ":focus-visible",
-                   'role="tablist"', "prefers-color-scheme"):
+                   'role="tablist"'):
         assert needle in SITE, needle
     for target in re.findall(r'data-copy="(#[\w-]+)"', SITE):
         assert f'id="{target[1:]}"' in SITE
@@ -94,11 +95,23 @@ def test_site_and_docs_invite_contributors_and_the_links_exist():
 
 
 def test_lime_used_as_text_is_the_readable_shade():
-    """Bright lime fails contrast as text on light backgrounds. It may be text only on the dark panels (code, straight talk)."""
+    """Bright lime fails contrast as text on light backgrounds."""
     for css, name in ((SITE, "site/index.html"), ((ROOT / "src/jobscout/dashboard/static/style.css").read_text(), "style.css")):
         for line in css.splitlines():
             if re.search(r"(?<![-\w])color:var\(--(?:lime|limed|accent)\)", line):
-                assert ".code" in line or ".talk" in line, f"{name}: {line.strip()[:80]}"
+                assert name == "style.css" and (".code" in line or ".talk" in line), f"{name}: {line.strip()[:80]}"
+
+
+def test_public_pages_use_only_the_white_theme():
+    for page in (SITE, (SITE_DIR / "404.html").read_text()):
+        assert '<meta name="color-scheme" content="only light">' in page
+        assert '<meta name="theme-color" content="#FFFFFF">' in page
+        assert "color-scheme:only light" in page
+        assert "--paper:#FFFFFF" in page
+        assert "prefers-color-scheme" not in page
+
+    manifest = json.loads((SITE_DIR / "site.webmanifest").read_text())
+    assert manifest["background_color"] == manifest["theme_color"] == "#FFFFFF"
 
 
 # ---------------------------------------------------------------- the deployed site
@@ -129,7 +142,6 @@ def test_social_preview_is_a_real_1200x630_png_and_the_page_points_at_it():
 
 def test_page_has_a_skip_link_and_structured_data():
     assert 'class="skip" href="#main"' in SITE and 'id="main"' in SITE
-    import json
     ld = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', SITE, re.S).group(1))
     assert ld["@type"] == "SoftwareApplication" and ld["offers"]["price"] == "0" and ld["codeRepository"].endswith("/JobScout")
 
