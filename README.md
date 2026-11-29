@@ -1,0 +1,122 @@
+# JobScout
+
+A free, open-source, **local-first** tool that finds, ranks and explains job and internship leads for
+software freshers in India (Ahmedabad and other tier-2 cities first, then the big hubs).
+
+It runs on your own PC. It needs **no account, API key, sign-in or paid service**, sends **no telemetry**, and loads **no CDN assets**.
+It finds leads, tells you why each one fits, flags risky offers with evidence, remembers what you applied to or skipped,
+and reports only what *changed* each day.
+
+> Status: **Phase 1 (v0.1)**. The engine, scheduler and CLI work and are tested offline on synthetic data.
+> Not yet live-verified against any real company board (see "What is unverified"). The dashboard, paste-to-lead,
+> `.eml` import, self-discovery and switcher mode are later phases.
+
+## Try it in two minutes (no network)
+
+```bash
+git clone https://github.com/KishanVyas308/JobScout && cd JobScout
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e ".[dev]"
+
+jobscout demo                # synthetic profile + 5 synthetic Gujarat companies, cached locally
+jobscout scan --offline      # first scan = baseline
+jobscout today               # ranked leads, each with a written score breakdown
+jobscout today --show-excluded   # what was filtered out, and why (nothing is dropped silently)
+
+jobscout demo --day 2        # pretend it is the next day
+jobscout scan --offline      # only changes: new, edited, closed
+jobscout doctor              # every host the tool may contact; none needs credentials
+```
+
+Your own data lives in `~/.jobscout` (override with `--home` or `JOBSCOUT_HOME`): `jobscout.db`, `profile.yaml`, `config.yaml`, `cache/`, `digests/`.
+These files are private and git-ignored.
+
+## Use it for real
+
+```bash
+jobscout init                                   # wizard -> profile.yaml (edit any time)
+jobscout company add "Acme" --ats greenhouse --token acme --city Ahmedabad --type product
+jobscout company add "Local Soft" --ats careers --careers-url https://example.com/careers --city Surat
+jobscout company import my_companies.csv        # name,website,careers_url,ats,ats_token,city,type,priority
+jobscout scan                                   # online: polite, cached, robots-aware
+jobscout today                                  # new, good-match leads you have not acted on
+jobscout apply <id> | save <id> | skip <id> --reason wrong_stack | snooze <id> --days 7
+jobscout tracker ; jobscout followups ; jobscout digest
+jobscout export backup.zip ; jobscout import backup.zip --force
+```
+
+Run it daily with the templates in `deploy/` (cron, launchd, systemd timer). If the machine was off, `jobscout today` catches up first.
+
+## How it works
+
+`L0 profile → L1 discovery → L2 collection → L3 normalisation → L4 identity → L5 hard filters → L6 scoring → L7 trust → L8 enrichment → L9 action → L10 feedback`
+(L1, L8 and L10 are later phases). Each layer is its own module; `jobscout layer normalise|filter|score` runs one layer with JSON in and JSON out.
+
+* **India-specific normalisation:** "0-1 yrs", "SDE-2", "Trainee", "GET" → experience range and level; "12-18 LPA", "₹1.2L/month",
+  "₹15,00,000 p.a." → annual INR, with **stipend kept separate from CTC**; notice period; batch/degree/percentage/backlog eligibility;
+  bond, service-agreement and training clauses; skill aliases ("React.js" = "ReactJS" = "React"); city aliases and multi-city postings
+  ("Bengaluru / Pune / Hyderabad"); Gujarat micro-markets (SG Highway, GIFT City, Infocity…).
+* **Scoring (fresher mode, deterministic, no model):** skills you can show 25 · fresher-friendliness 20 · city/commute 15 · learning value 15 ·
+  pay (neutral if unstated) 10 · terms (no bond, conversion) 10 · freshness 5. Every lead gets a written breakdown, matched skills and gaps.
+  Weights are configurable in `config.yaml`.
+* **Daily and incremental:** identity by company + posting id (so a pay or city edit is an *edit*, not a new job); states new / edited /
+  closed / reopened / reposted; first-seen kept forever. Scheduler with a daily budget (default 150 companies), priority queue
+  (watch daily, normal weekly, quiet monthly), per-company timeout, **circuit breaker** (3 failures pauses a company; see `jobscout attention`),
+  checkpoint after every company so an interrupted run resumes.
+* **Memory rules:** applied job never shown again; applied company hidden 90 days (`days`), only that role (`role`) or forever (`forever`), with a
+  strong different role still flagged with a note; skipped leads stay hidden with a reason; shown-but-ignored leads reappear once after 7 days.
+* **Trust ("signs to check", never "this is a scam"):** fees, unpaid/certificate-only internships, long bonds, free-email contacts,
+  WhatsApp-only, body-shop wording, ghost-job age, walk-in drives. Each sign carries its evidence.
+
+## What it does NOT do
+
+It does not apply for you, send messages or emails, fill forms, log in anywhere, solve CAPTCHAs, or scrape Naukri, LinkedIn, Indeed, Foundit,
+Glassdoor, Wellfound, Instahyre, Cutshort or Internshala. It does not tell you a job is a scam or guarantee a posting is real.
+It does not use an LLM to score. It does not ship a list of real companies (see below).
+
+## The zero-account rule, enforced in code
+
+* `net.py` is the only network code. Every adapter declares its hosts; any other host (including via redirect) is blocked.
+* Requests carry only `User-Agent` and `Accept`. A test fails if adapter or network code reads an environment variable or mentions auth headers/keys.
+* `jobscout doctor` prints every host and whether any needs credentials. `scan --offline` opens no socket.
+* robots.txt is honoured for careers pages (documented public JSON APIs are used as intended). Per-host rate limit, 20 h cache, bounded retries.
+
+## Crawl policy
+
+One request per company per run, ≥ 1 s between requests to a host, honest User-Agent with a link to this repo, cached responses,
+at most 2 retries, a failing company is paused by the circuit breaker rather than hammered. Only add careers pages whose terms allow
+automated reads. Public-API adapters need nothing but the company's board name.
+
+## Coverage in small cities starts slowly
+
+There is **no bundled list of real companies**. `packs/companies/gujarat_starter.csv` is deliberately empty until each row is verified
+(the company exists, its board/page works, and its terms allow reading it). The tool grows *your* list from your own CSV and the companies you
+add; later phases add snowballing from pasted leads and alert emails, and city discovery from OpenStreetMap/Wikidata.
+Expect coverage in Ahmedabad, Vadodara or Surat to build up over days and weeks, and to depend on the list you feed it.
+
+## What is unverified (be sceptical)
+
+* **No live request has been made to Greenhouse, Lever or Ashby.** Endpoint shapes come from public documentation as I knew it; the fixtures are
+  synthetic. Run one real board end-to-end and compare against `docs/sources/*.md` before trusting a parser.
+* Terms of use and rate limits for each source are linked in the source cards but **were not re-read**.
+* Greenhouse/Lever/Ashby are common in startups and product firms; **many small Indian companies use none of them**, which is why the careers-page
+  adapter exists. Zoho Recruit, Keka, Darwinbox and Workday endpoints are not researched yet.
+* The percentage ↔ CGPA conversion (×9.5) is an approximation and is labelled as such.
+* Tier-2 city seed data (aliases, micro-markets) is hand-written and incomplete; corrections are welcome.
+
+## Regional presets
+
+Cities are packs in `packs/cities/*.yaml` (Gujarat + a hubs/other-tier-2 file today). Your tiers come from your profile:
+home city and its commute cluster are Tier A, accepted cities Tier B, big hubs Tier C (only if you accept relocation).
+Planned order: Gujarat → Madhya Pradesh → Rajasthan → Maharashtra → South tier-2 → hubs.
+
+## Contributing
+
+See [docs/contributing.md](docs/contributing.md): add a company, a city, or an adapter plus fixture. Agents: read [AGENTS.md](AGENTS.md).
+
+## Roadmap
+
+Phase 2: local dashboard (no CDN), paste-to-lead, `.eml` import, answers bank, self-discovery. Phase 3: switcher mode, more city packs, remote feeds,
+server setup. Phase 4: feedback loop, skill-gap plans, weekly reports. Optional account-based plugins (IMAP, Telegram, ntfy, scheduled Action) only on request.
+
+MIT licensed.

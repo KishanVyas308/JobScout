@@ -1,0 +1,32 @@
+# SYNTHETIC demo profile. Not a real person.
+mode: fresher
+education: {degree: BE/BTech, stream: Computer Engineering, graduation_year: 2026, cgpa: 7.8, backlogs: 0}
+experience: {kind: fresher, internship_months: 2, work_months: 0}
+targets: {role_families: [backend, fullstack, qa]}
+skills:
+  - {name: Python, level: project}
+  - {name: Django, level: project}
+  - {name: SQL, level: comfortable}
+  - {name: Git, level: comfortable}
+  - {name: HTML, level: comfortable}
+  - {name: CSS, level: comfortable}
+  - {name: Java, level: comfortable}
+  - {name: JavaScript, level: learning}
+  - {name: React, level: learning}
+grow_into: [Docker, AWS, PostgreSQL]
+projects:
+  - {name: Library Manager, skills: [Python, Django, SQL], url: ""}
+github: demo-fresher
+certifications: []
+location:
+  home_city: Ahmedabad
+  accepted_cities: [Gandhinagar, Vadodara, Surat]
+  include_hubs: true
+relocation: {willing: false, conditions: ""}
+pay: {min_stipend_monthly: 10000, min_ctc_annual: 240000, learning_over_pay: false}
+bond: {max_months: 0}
+company_types: [product, startup, local_software_house]
+start: {when: immediate}
+deal_breakers: [night_shift, us_hours, contract_only]
+remote: {opt_in: false}
+blocklist: []

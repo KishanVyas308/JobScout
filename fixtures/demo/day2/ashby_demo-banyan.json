@@ -1,0 +1,34 @@
+{
+ "jobs": [
+  {
+   "id": "b-1",
+   "title": "Junior PHP/Laravel Developer",
+   "location": "Vadodara",
+   "department": "Engineering",
+   "isRemote": false,
+   "jobUrl": "https://jobs.ashbyhq.com/demo-banyan/b-1",
+   "descriptionPlain": "0-1 yrs. PHP, Laravel, MySQL, HTML, CSS, Git. 2.4-3.6 LPA. Work from office. 2026 batch welcome. Training provided by seniors.",
+   "publishedAt": "2026-11-18T00:00:00Z"
+  },
+  {
+   "id": "b-2",
+   "title": "Data Analyst Trainee",
+   "location": "Vadodara",
+   "department": "Engineering",
+   "isRemote": false,
+   "jobUrl": "https://jobs.ashbyhq.com/demo-banyan/b-2",
+   "descriptionPlain": "Fresher. SQL, Python, Excel, Power BI. 2.5 LPA. BSc IT, BCA, BE/BTech. 60% throughout. 2025 batch only.",
+   "publishedAt": "2026-11-18T00:00:00Z"
+  },
+  {
+   "id": "b-3",
+   "title": "Android Developer",
+   "location": "Ahmedabad",
+   "department": "Engineering",
+   "isRemote": false,
+   "jobUrl": "https://jobs.ashbyhq.com/demo-banyan/b-3",
+   "descriptionPlain": "1-3 years. Kotlin, Android, REST APIs. 4-7 LPA.",
+   "publishedAt": "2026-11-18T00:00:00Z"
+  }
+ ]
+}

@@ -1,0 +1,5 @@
+# Gujarat starter pack: intentionally EMPTY until each row is verified.
+# A row is only accepted after a contributor has confirmed (1) the company exists and hires in the city,
+# (2) the ATS token or careers URL works, and (3) the site's terms allow automated reads of that page.
+# Format: see docs/contributing.md ("add a company"). Never paste rows from third-party directories whose terms restrict reuse.
+name,website,careers_url,ats,ats_token,city,type,priority

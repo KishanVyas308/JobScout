@@ -1,0 +1,80 @@
+[
+ {
+  "id": "kite-1",
+  "text": "Frontend Developer Intern",
+  "categories": {
+   "location": "Gandhinagar",
+   "team": "Engineering",
+   "commitment": "Internship"
+  },
+  "hostedUrl": "https://jobs.lever.co/demo-kite/kite-1",
+  "descriptionPlain": "Internship for 2025 and 2026 batch students. React, TypeScript, HTML, CSS, Git. Stipend \u20b912,000/month for 3 months. Work from office at Infocity. Good chance of PPO.",
+  "createdAt": 1795564800000,
+  "lists": []
+ },
+ {
+  "id": "kite-2",
+  "text": "Full Stack Engineer (Fresher)",
+  "categories": {
+   "location": "Remote",
+   "team": "Engineering",
+   "commitment": "Full-time"
+  },
+  "hostedUrl": "https://jobs.lever.co/demo-kite/kite-2",
+  "descriptionPlain": "Fully remote, work from home. Node.js, React, MongoDB. 0-1 yrs. 4-6 LPA.",
+  "createdAt": 1795564800000,
+  "lists": []
+ },
+ {
+  "id": "kite-3",
+  "text": "DevOps Engineer",
+  "categories": {
+   "location": "Pune",
+   "team": "Engineering",
+   "commitment": "Full-time"
+  },
+  "hostedUrl": "https://jobs.lever.co/demo-kite/kite-3",
+  "descriptionPlain": "3-5 years. Kubernetes, Docker, AWS, CI/CD, Linux. 15-22 LPA. Immediate joiners preferred, 30 days notice max.",
+  "createdAt": 1795564800000,
+  "lists": []
+ },
+ {
+  "id": "kite-4",
+  "text": "Backend Developer (Node.js)",
+  "categories": {
+   "location": "Ahmedabad",
+   "team": "Engineering",
+   "commitment": "Full-time"
+  },
+  "hostedUrl": "https://jobs.lever.co/demo-kite/kite-4",
+  "descriptionPlain": "0-2 yrs. Node.js, Express, MongoDB, REST APIs, Git. 3.5-5 LPA. No bond. We will train you.",
+  "createdAt": 1795564800000,
+  "lists": []
+ },
+ {
+  "id": "kite-5",
+  "text": "Python Developer Intern - Work From Home",
+  "categories": {
+   "location": "Ahmedabad",
+   "team": "Engineering",
+   "commitment": "Internship"
+  },
+  "hostedUrl": "https://jobs.lever.co/demo-kite/kite-5",
+  "descriptionPlain": "Work from home internship. Python, Django. Unpaid, certificate will be provided. A refundable registration fee of \u20b91,500 is required. WhatsApp your details to our recruiter, or mail jobs.kite.demo@gmail.com",
+  "createdAt": 1795564800000,
+  "lists": []
+ },
+ {
+  "id": "kite-6",
+  "text": "Python Backend Intern",
+  "categories": {
+   "location": "Ahmedabad",
+   "team": "Engineering",
+   "commitment": "Internship"
+  },
+  "hostedUrl": "https://jobs.lever.co/demo-kite/kite-6",
+  "descriptionPlain": "Backend internship for freshers (2026 batch). Python, FastAPI, PostgreSQL, Docker. Stipend \u20b915,000 per month. Mentorship from the core team. PPO possible. Work from office.",
+  "createdAt": 1795564800000,
+  "lists": []
+ }
+]

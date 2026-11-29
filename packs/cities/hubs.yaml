@@ -1,0 +1,24 @@
+# Big hubs (Tier C by default for freshers) and other tier-2 cities. Aliases per the project brief.
+cities:
+  - {name: Bengaluru, state: Karnataka, hub: true, aliases: [Bangalore, Bengaluru Urban, Bengaluru Rural, BLR]}
+  - {name: Hyderabad, state: Telangana, hub: true, aliases: [Secunderabad, Hyd, Cyberabad]}
+  - {name: Pune, state: Maharashtra, hub: true, aliases: [Pimpri-Chinchwad, Pimpri Chinchwad, PCMC, Hinjewadi, Hinjawadi]}
+  - {name: Chennai, state: Tamil Nadu, hub: true, aliases: [Madras]}
+  - {name: Mumbai, state: Maharashtra, hub: true, cluster: Mumbai-MMR, aliases: [Navi Mumbai, Thane, Bombay]}
+  - {name: Delhi, state: Delhi, hub: true, cluster: Delhi-NCR, aliases: [New Delhi, NCR, Delhi NCR]}
+  - {name: Gurugram, state: Haryana, hub: true, cluster: Delhi-NCR, aliases: [Gurgaon]}
+  - {name: Noida, state: Uttar Pradesh, hub: true, cluster: Delhi-NCR, aliases: [Greater Noida]}
+  - {name: Ghaziabad, state: Uttar Pradesh, cluster: Delhi-NCR, aliases: []}
+  - {name: Faridabad, state: Haryana, cluster: Delhi-NCR, aliases: []}
+  - {name: Indore, state: Madhya Pradesh, aliases: []}
+  - {name: Bhopal, state: Madhya Pradesh, aliases: []}
+  - {name: Jaipur, state: Rajasthan, aliases: []}
+  - {name: Nagpur, state: Maharashtra, aliases: []}
+  - {name: Nashik, state: Maharashtra, aliases: [Nasik]}
+  - {name: Coimbatore, state: Tamil Nadu, aliases: [Kovai]}
+  - {name: Kochi, state: Kerala, aliases: [Cochin, Ernakulam]}
+  - {name: Thiruvananthapuram, state: Kerala, aliases: [Trivandrum]}
+  - {name: Mysuru, state: Karnataka, aliases: [Mysore]}
+  - {name: Bhubaneswar, state: Odisha, aliases: []}
+  - {name: Visakhapatnam, state: Andhra Pradesh, aliases: [Vizag]}
+  - {name: Kolkata, state: West Bengal, hub: true, aliases: [Calcutta]}

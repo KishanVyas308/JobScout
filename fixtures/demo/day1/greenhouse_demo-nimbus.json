@@ -1,0 +1,67 @@
+{
+ "jobs": [
+  {
+   "id": 101,
+   "title": "Associate Software Engineer (Python) - 2025/2026 Batch",
+   "updated_at": "2026-11-20T10:00:00Z",
+   "absolute_url": "https://boards.greenhouse.io/demo-nimbus/jobs/101",
+   "location": {
+    "name": "Ahmedabad, Gujarat, India"
+   },
+   "departments": [
+    {
+     "name": "Engineering"
+    }
+   ],
+   "content": "&lt;p&gt;We hire freshers. 0-1 yrs experience. Skills: Python, Django, PostgreSQL, Git, REST APIs.&lt;/p&gt;&lt;p&gt;Stipend: \u20b920,000 per month during a 6 month internship, then conversion to full-time (PPO) at 5-6 LPA. No bond.&lt;/p&gt;&lt;p&gt;Eligibility: BE/BTech, BCA, MCA; 2025 and 2026 batch; 60% throughout. No backlogs.&lt;/p&gt;&lt;p&gt;You will get mentorship and code review from senior engineers. Work from office, Ahmedabad.&lt;/p&gt;"
+  },
+  {
+   "id": 102,
+   "title": "Senior Backend Engineer",
+   "updated_at": "2026-11-20T10:00:00Z",
+   "absolute_url": "https://boards.greenhouse.io/demo-nimbus/jobs/102",
+   "location": {
+    "name": "Bengaluru"
+   },
+   "departments": [
+    {
+     "name": "Engineering"
+    }
+   ],
+   "content": "&lt;p&gt;6-9 years experience. Java, Spring Boot, Kafka, AWS. 30-40 LPA. Hybrid, 3 days in office.&lt;/p&gt;"
+  },
+  {
+   "id": 103,
+   "title": "QA Automation Trainee",
+   "updated_at": "2026-11-20T10:00:00Z",
+   "absolute_url": "https://boards.greenhouse.io/demo-nimbus/jobs/103",
+   "location": {
+    "name": "Ahmedabad / Gandhinagar"
+   },
+   "departments": [
+    {
+     "name": "Engineering"
+    }
+   ],
+   "content": "&lt;p&gt;Trainee role, 0-1 years. Selenium, Python, manual testing, test cases. 3.0-3.6 LPA. 2026 batch.&lt;/p&gt;&lt;p&gt;Mentoring and structured onboarding. Work from office.&lt;/p&gt;"
+  },
+  {
+   "id": 104,
+   "title": "Software Engineer Trainee",
+   "updated_at": "2026-11-20T10:00:00Z",
+   "absolute_url": "https://boards.greenhouse.io/demo-nimbus/jobs/104",
+   "location": {
+    "name": "SG Highway, Ahmedabad"
+   },
+   "departments": [
+    {
+     "name": "Engineering"
+    }
+   ],
+   "content": "&lt;p&gt;Freshers only. 2 year service agreement (24 months bond). 3 months training. CTC 2.4 LPA. Java, SQL.&lt;/p&gt;"
+  }
+ ],
+ "meta": {
+  "total": 4
+ }
+}

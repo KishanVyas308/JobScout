@@ -1,0 +1,10 @@
+# ~/.config/systemd/user/jobscout.timer ; enable: systemctl --user enable --now jobscout.timer
+[Unit]
+Description=Run JobScout every morning
+
+[Timer]
+OnCalendar=*-*-* 07:30:00
+Persistent=true        # run at next boot if the machine was off (catch-up)
+
+[Install]
+WantedBy=timers.target

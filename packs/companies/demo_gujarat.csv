@@ -1,0 +1,7 @@
+# SYNTHETIC demo companies. None of these exist; they only work with the bundled fixtures (`jobscout demo`).
+name,website,careers_url,ats,ats_token,city,type,priority
+Nimbus Demo Systems,https://nimbus-demo.example,,greenhouse,demo-nimbus,Ahmedabad,product,watch
+Kite Demo Labs,https://kite-demo.example,,lever,demo-kite,Gandhinagar,startup,watch
+Banyan Demo Tech,https://banyan-demo.example,,ashby,demo-banyan,Vadodara,local_software_house,normal
+Sutra Demo Infotech,https://sutra-demo.example,https://careers.sutra-demo.example/jobs,careers,sutra-demo,Surat,service,normal
+Flaky Demo Co,https://flaky-demo.example,,greenhouse,demo-flaky,Rajkot,startup,quiet

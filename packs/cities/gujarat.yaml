@@ -1,0 +1,43 @@
+# Gujarat city pack. Format: see docs/contributing.md ("add a city").
+# Tier is NOT stored here: it is computed per user from profile.yaml (home city -> A, accepted -> B, hubs -> C).
+# `cluster` groups places that share a daily commute.
+cities:
+  - name: Ahmedabad
+    state: Gujarat
+    aliases: [Amdavad, Ahmedabad City]
+    cluster: Ahmedabad-Gandhinagar
+    micro_markets:
+      - {name: SG Highway, aliases: [S.G. Highway, Sarkhej-Gandhinagar Highway, SG Road]}
+      - {name: Prahladnagar, aliases: [Prahlad Nagar]}
+      - {name: Bodakdev, aliases: []}
+      - {name: Satellite, aliases: []}
+      - {name: Vastrapur, aliases: []}
+      - {name: Thaltej, aliases: []}
+      - {name: Gota, aliases: []}
+      - {name: Science City, aliases: []}
+      - {name: Navrangpura, aliases: []}
+      - {name: CG Road, aliases: [C.G. Road]}
+  - name: Gandhinagar
+    state: Gujarat
+    aliases: [Gandhi Nagar]
+    cluster: Ahmedabad-Gandhinagar
+    micro_markets:
+      - {name: Infocity, aliases: [Info City, InfoCity Gandhinagar]}
+      - {name: GIFT City, aliases: [GIFT-City, Gujarat International Finance Tec-City, GIFT SEZ]}
+      - {name: Kudasan, aliases: []}
+  - name: Vadodara
+    state: Gujarat
+    aliases: [Baroda]
+    micro_markets:
+      - {name: Alkapuri, aliases: []}
+      - {name: Race Course, aliases: []}
+  - name: Surat
+    state: Gujarat
+    aliases: []
+    micro_markets:
+      - {name: Adajan, aliases: []}
+      - {name: Vesu, aliases: []}
+  - name: Rajkot
+    state: Gujarat
+    aliases: []
+    micro_markets: []

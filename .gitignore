@@ -1,0 +1,23 @@
+# private / local data — never commit
+profile.yaml
+.env*
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+*.log
+exports/
+digests/
+cache/
+.jobscout/
+# python
+.venv/
+__pycache__/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.DS_Store
+# a private reference export must never enter this repo
+*goodfirms*
+.claude/settings.local.json

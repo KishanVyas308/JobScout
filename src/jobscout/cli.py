@@ -1,0 +1,425 @@
+"""jobscout command line. Every command can emit JSON (--json) so scripts and agents can drive it."""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import sqlite3
+import sys
+import tempfile
+import zipfile
+from datetime import datetime
+from pathlib import Path
+
+from . import __version__, demo as demo_mod, digest as digest_mod, guards
+from .config import data_dir, home_dir, iso, load_config, parse_iso, utcnow
+from .db import connect
+from .layers import l0_profile, l3_normalise, l5_filters, l6_scoring, l9_action
+from .net import Fetcher
+from .packs import CityDB, Taxonomy, read_company_csv
+from .scheduler import runner
+from .sources import ADAPTERS
+
+
+class Ctx:
+    def __init__(self, args):
+        self.home = home_dir(args.home)
+        self.cfg = load_config(self.home)
+        self.now = parse_iso(args.now) if getattr(args, "now", None) else utcnow()
+        self.json = getattr(args, "json", False)
+        self.conn = connect(self.home / "jobscout.db")
+
+    @property
+    def profile_path(self) -> Path:
+        return self.home / "profile.yaml"
+
+    def profile(self) -> dict:
+        return l0_profile.load_profile(self.profile_path)
+
+    def fetcher(self, offline: bool) -> Fetcher:
+        n = self.cfg["network"]
+        return Fetcher(self.home / "cache", runner.allowed_hosts(self.conn, self.cfg), offline=offline,
+                       min_interval=n["min_interval_s"], timeout=n["timeout_s"], retries=n["retries"],
+                       cache_ttl_hours=n["cache_ttl_hours"])
+
+
+def emit(ctx: Ctx, obj, text: str) -> None:
+    print(json.dumps(obj, indent=2, ensure_ascii=False, default=str) if ctx.json else text)
+
+
+# ------------------------------------------------------------------ company helpers
+def upsert_company(conn: sqlite3.Connection, row: dict, via: str) -> bool:
+    exists = conn.execute("SELECT id FROM companies WHERE name=?", (row["name"],)).fetchone()
+    vals = (row.get("website", ""), row.get("careers_url", ""), row.get("ats", ""), row.get("ats_token", ""),
+            row.get("city", ""), row.get("type", "unknown") or "unknown", row.get("priority", "normal") or "normal")
+    if exists:
+        conn.execute("UPDATE companies SET website=?, careers_url=?, ats=?, ats_token=?, city=?, type=?, priority=? WHERE id=?",
+                     (*vals, exists["id"]))
+    else:
+        conn.execute("INSERT INTO companies(name,website,careers_url,ats,ats_token,city,type,priority,added_via) "
+                     "VALUES(?,?,?,?,?,?,?,?,?)", (row["name"], *vals, via))
+    conn.commit()
+    return not exists
+
+
+# ------------------------------------------------------------------ commands
+def cmd_init(a, ctx: Ctx):
+    if a.demo:
+        p = demo_mod.install_profile(ctx.home, force=True)
+        emit(ctx, {"profile": str(p)}, f"Demo (synthetic) profile written to {p}")
+        return 0
+    if a.from_file:
+        data = l0_profile.normalise_profile(__import__("yaml").safe_load(Path(a.from_file).read_text()))
+    else:
+        existing = ctx.profile() if ctx.profile_path.exists() else None
+        data = l0_profile.run_wizard(input, print, existing)
+    errs = l0_profile.validate(data)
+    if errs:
+        print("Profile problems:\n - " + "\n - ".join(errs), file=sys.stderr)
+        return 2
+    l0_profile.save_profile(ctx.profile_path, data)
+    emit(ctx, {"profile": str(ctx.profile_path)}, f"Saved {ctx.profile_path} (private; edit it any time).")
+    return 0
+
+
+def cmd_demo(a, ctx: Ctx):
+    prof = demo_mod.install_profile(ctx.home, force=a.force)
+    added = sum(upsert_company(ctx.conn, c, "demo") for c in demo_mod.demo_companies())
+    primed = demo_mod.prime_cache(ctx.home / "cache", day=a.day)
+    emit(ctx, {"profile": str(prof), "companies_added": added, "fixtures_primed": primed, "day": a.day},
+         f"Demo ready (day {a.day}): {primed} synthetic fixtures cached, {added} new demo companies.\n"
+         "Next: jobscout scan --offline && jobscout today")
+    return 0
+
+
+def cmd_scan(a, ctx: Ctx):
+    s = runner.run_scan(ctx.conn, ctx.cfg, ctx.profile(), ctx.fetcher(a.offline), ctx.now, offline=a.offline,
+                        budget=a.budget, only=a.company, resume=not a.no_resume)
+    emit(ctx, {"run_id": s.run_id, "baseline": s.baseline, "checked": s.checked, "failed": s.failed,
+               "skipped": s.skipped, "new": s.new, "edited": s.edited, "closed": s.closed, "reopened": s.reopened,
+               "resumed": s.resumed, "failures": s.failures, "summary": s.text},
+         "Run log: " + s.text + ("\n" + "\n".join(f"  ! {f['company']}: {f['error']}" + (" (paused)" if f["paused"] else "")
+                                                   for f in s.failures) if s.failures else ""))
+    return 0
+
+
+def _maybe_catch_up(ctx: Ctx, offline: bool) -> None:
+    """If the machine was off, catch up on the missed scan before listing leads."""
+    last = ctx.conn.execute("SELECT finished FROM runs WHERE status='done' ORDER BY id DESC LIMIT 1").fetchone()
+    if last and (ctx.now - parse_iso(last["finished"])).total_seconds() < 20 * 3600:
+        return
+    if not ctx.conn.execute("SELECT 1 FROM companies WHERE ats!=''").fetchone():
+        return
+    has_real = ctx.conn.execute("SELECT 1 FROM companies WHERE ats!='' AND added_via!='demo'").fetchone() is not None
+    off = offline or not has_real          # demo-only data never goes online
+    runner.run_scan(ctx.conn, ctx.cfg, ctx.profile(), ctx.fetcher(off), ctx.now, offline=off)
+
+
+def _fmt_lead(d: dict, i: int) -> str:
+    where = ", ".join(d["cities"]) or "location not stated"
+    L = [f"{i:>2}. [{d['score']:>3}] {d['title']} — {d['company']} ({where})   id {d['id']}"]
+    if d["url"]:
+        L.append(f"      {d['url']}")
+    if d["reappeared"]:
+        L.append("      (shown before; this is its one reminder)")
+    if d["note"]:
+        L.append(f"      NOTE: {d['note']}")
+    L += [f"      · {w}" for w in d["why"][:4]]
+    if d["gaps"]:
+        L.append("      gaps: " + ", ".join(d["gaps"]))
+    if d["warnings"]:
+        L.append("      heads-up: " + "; ".join(d["warnings"]))
+    for t in d["trust"]:
+        L.append(f"      ⚠ sign to check: {t['label']} — {t['evidence']}")
+    return "\n".join(L)
+
+
+def cmd_today(a, ctx: Ctx):
+    if not a.no_scan:
+        _maybe_catch_up(ctx, a.offline)
+    items = l9_action.today(ctx.conn, ctx.cfg, ctx.now, limit=a.limit, mark=not a.peek)
+    out = {"count": len(items), "leads": items}
+    if a.show_excluded:
+        out["excluded"] = l9_action.excluded(ctx.conn)
+    text = (f"Today: {len(items)} lead(s)\n\n" + "\n\n".join(_fmt_lead(d, i) for i, d in enumerate(items, 1))
+            if items else "Today: nothing new that matches. (`jobscout scan`, or `jobscout today --show-excluded` to see what was filtered and why)")
+    if a.show_excluded:
+        text += "\n\nFiltered out (with reasons):\n" + "\n".join(
+            f"  - {e['title']} — {e['company']}: " + "; ".join(e["reasons"]) for e in out["excluded"])
+    emit(ctx, out, text)
+    return 0
+
+
+def cmd_explain(a, ctx: Ctx):
+    d = l9_action.explain_lead(ctx.conn, l9_action.resolve(ctx.conn, a.id))
+    text = [f"{d['title']} — {d.get('company', '')}  score {d.get('score')}  status {d['status']}",
+            "passed hard filters" if d["passed_filters"] else "EXCLUDED: " + "; ".join(d["exclusions"])]
+    text += ["  " + w for w in d.get("why", [])]
+    text += [f"  sign to check: {t['label']} — {t['evidence']}" for t in d.get("trust", [])]
+    text += [f"  history: {e['at'][:10]} {e['event']} {e['detail']}" for e in d["events"]]
+    emit(ctx, d, "\n".join(text))
+    return 0
+
+
+def _action(a, ctx: Ctx, kind: str):
+    fp = l9_action.resolve(ctx.conn, a.id)
+    if kind == "skip":
+        l9_action.skip(ctx.conn, fp, a.reason, ctx.now)
+        r = {"fingerprint": fp, "skipped": a.reason}
+    elif kind == "snooze":
+        r = {"fingerprint": fp, "until": l9_action.snooze(ctx.conn, fp, a.days, ctx.now)}
+    else:
+        r = l9_action.set_status(ctx.conn, fp, kind, ctx.now, ctx.cfg, getattr(a, "notes", "") or "")
+    emit(ctx, r, f"{kind}: done ({fp[:10]})" + (f"; follow-up on {r['followup_at'][:10]}" if r.get("followup_at") else ""))
+    return 0
+
+
+def cmd_status(a, ctx: Ctx):
+    r = l9_action.set_status(ctx.conn, l9_action.resolve(ctx.conn, a.id), a.to, ctx.now, ctx.cfg, a.notes or "")
+    emit(ctx, r, f"status set to {a.to}")
+    return 0
+
+
+def cmd_tracker(a, ctx: Ctx):
+    rows = l9_action.tracker(ctx.conn, ctx.now)
+    emit(ctx, rows, "\n".join(
+        f"{r['status']:<13} {r['title']} — {r['company']}  id {r['id']}"
+        + (f"  applied {r['applied_at'][:10]}" if r["applied_at"] else "")
+        + ("  FOLLOW UP DUE" if r["followup_due"] else "")
+        + ("  (posting closed)" if r["posting"] == "closed" else "") for r in rows) or "Tracker is empty.")
+    return 0
+
+
+def cmd_followups(a, ctx: Ctx):
+    due = [t for t in l9_action.tracker(ctx.conn, ctx.now) if t["followup_due"]]
+    emit(ctx, due, "\n".join(f"Follow up: {t['title']} — {t['company']} (applied {t['applied_at'][:10]}). "
+                             "Draft: 'Hello, I applied for this role on that date and wanted to check on the status. "
+                             "Happy to share anything else you need.'  (review it; JobScout never sends)" for t in due)
+         or "No follow-ups due.")
+    return 0
+
+
+def cmd_attention(a, ctx: Ctx):
+    rows = runner.needs_attention(ctx.conn, ctx.now)
+    emit(ctx, rows, "\n".join(f"{r['company']}: {r['failures']} failure(s)"
+                              + (f", paused until {r['paused_until'][:10]}" if r["paused"] else "") + f" — {r['last_error']}"
+                              for r in rows) or "Nothing needs attention.")
+    return 0
+
+
+def cmd_digest(a, ctx: Ctx):
+    items = l9_action.today(ctx.conn, ctx.cfg, ctx.now, mark=False)
+    paths = digest_mod.write_digest(ctx.conn, ctx.cfg, ctx.now, items, Path(a.out) if a.out else ctx.home / "digests")
+    emit(ctx, paths, f"Wrote {paths['markdown']} and {paths['html']}")
+    return 0
+
+
+def cmd_company(a, ctx: Ctx):
+    if a.company_cmd == "add":
+        if a.ats and a.ats not in ADAPTERS:
+            print(f"unknown ats {a.ats!r}; choose from {', '.join(ADAPTERS)}", file=sys.stderr)
+            return 2
+        new = upsert_company(ctx.conn, {"name": a.name, "website": a.website or "", "careers_url": a.careers_url or "",
+                                        "ats": a.ats or "", "ats_token": a.token or "", "city": a.city or "",
+                                        "type": a.type or "unknown", "priority": a.priority}, "manual")
+        emit(ctx, {"added": new, "name": a.name}, f"{'Added' if new else 'Updated'} {a.name}")
+    elif a.company_cmd == "import":
+        rows = read_company_csv(Path(a.csv))
+        n = sum(upsert_company(ctx.conn, r, "csv") for r in rows)
+        emit(ctx, {"rows": len(rows), "added": n}, f"Imported {len(rows)} rows ({n} new).")
+    else:
+        rows = [dict(r) for r in ctx.conn.execute("SELECT name,ats,ats_token,city,type,priority,fail_count,added_via FROM companies ORDER BY name")]
+        emit(ctx, rows, "\n".join(f"{r['name']:<28} {r['ats'] or '-':<11} {r['city']:<14} {r['priority']}" for r in rows) or "No companies yet.")
+    return 0
+
+
+def cmd_doctor(a, ctx: Ctx):
+    hosts = {n: list(ad.hosts) for n, ad in ADAPTERS.items()}
+    user_hosts = sorted(runner.allowed_hosts(ctx.conn, ctx.cfg) - {h for v in hosts.values() for h in v})
+    bad = guards.audit_sources()
+    report = {
+        "version": __version__, "home": str(ctx.home),
+        "adapters": {n: {"hosts": hosts[n] or "(company careers_url, user-supplied)", "needs_credentials": False,
+                         "robots_txt": "not consulted (documented public API)" if ADAPTERS[n].documented_api else "consulted"}
+                     for n in ADAPTERS},
+        "extra_allowed_hosts": user_hosts,
+        "any_host_needs_credentials": bool(bad),
+        "credential_audit_findings": bad,
+        "profile_present": ctx.profile_path.exists(),
+        "companies": ctx.conn.execute("SELECT COUNT(*) FROM companies").fetchone()[0],
+        "bundled_data": str(data_dir()),
+        "telemetry": "none", "cdn": "none",
+    }
+    lines = [f"JobScout {__version__}   home: {ctx.home}", "", "Hosts this tool may contact (everything else is blocked):"]
+    for n, ad in ADAPTERS.items():
+        lines.append(f"  {n:<11} {', '.join(ad.hosts) or '(only your own careers_url hosts)':<34} credentials: none   "
+                     f"robots.txt: {report['adapters'][n]['robots_txt']}")
+    lines += [f"  your careers hosts / extra: {', '.join(user_hosts) or '(none)'}", "",
+              "Any host needs credentials: " + ("YES — see findings below" if bad else "no"),
+              f"Profile: {'found' if report['profile_present'] else 'missing (run jobscout init or jobscout demo)'}",
+              f"Companies tracked: {report['companies']}", "Telemetry: none.  CDN: none.  Accounts/API keys: not used."]
+    lines += [f"  !! {b['file']}:{b['line']} {b['text']}" for b in bad]
+    emit(ctx, report, "\n".join(lines))
+    return 1 if bad else 0
+
+
+def cmd_export(a, ctx: Ctx):
+    with tempfile.TemporaryDirectory() as td:
+        snap = Path(td) / "jobscout.db"
+        dst = sqlite3.connect(snap)
+        ctx.conn.backup(dst)
+        dst.close()
+        with zipfile.ZipFile(a.file, "w", zipfile.ZIP_DEFLATED) as z:
+            z.write(snap, "jobscout.db")
+            for n in ("profile.yaml", "config.yaml"):
+                if (ctx.home / n).exists():
+                    z.write(ctx.home / n, n)
+    Path(a.file).chmod(0o600)
+    emit(ctx, {"file": a.file}, f"Exported database + profile to {a.file} (private: contains your profile).")
+    return 0
+
+
+def cmd_import(a, ctx: Ctx):
+    has_data = any(ctx.conn.execute(f"SELECT 1 FROM {t} LIMIT 1").fetchone() for t in ("companies", "runs", "jobs"))
+    if has_data and not a.force:
+        print("Existing data found; re-run with --force to overwrite it.", file=sys.stderr)
+        return 2
+    ctx.conn.close()
+    for sidecar in ("jobscout.db-wal", "jobscout.db-shm"):
+        (ctx.home / sidecar).unlink(missing_ok=True)
+    with zipfile.ZipFile(a.file) as z:
+        for name in z.namelist():
+            if name in ("jobscout.db", "profile.yaml", "config.yaml"):      # never extract anything else
+                z.extract(name, ctx.home)
+    emit(ctx, {"imported": a.file}, f"Imported {a.file} into {ctx.home}")
+    return 0
+
+
+def cmd_serve(a, ctx: Ctx):
+    print("The local dashboard arrives in Phase 2. Use `jobscout today`, `tracker` and `digest` for now.", file=sys.stderr)
+    return 2
+
+
+def cmd_layer(a, ctx: Ctx):
+    """JSON in on stdin, JSON out: drive one pipeline layer in isolation."""
+    req = json.load(sys.stdin)
+    cities, tax = CityDB.load(), Taxonomy.load()
+    if a.layer == "normalise":
+        out = l3_normalise.normalise_job(req, req.get("company", {}), cities, tax)
+    elif a.layer == "filter":
+        ex, warn = l5_filters.apply_filters(req["norm"], ctx.profile(), cities, ctx.cfg)
+        out = {"exclusions": ex, "warnings": warn, "passed": not ex}
+    else:
+        out = l6_scoring.score_job(req["norm"], ctx.profile(), cities, ctx.cfg, ctx.now)
+    print(json.dumps(out, indent=2, ensure_ascii=False, default=str))
+    return 0
+
+
+# ------------------------------------------------------------------ parser
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="jobscout", description="Local-first job-lead finder for software freshers in India.")
+    p.add_argument("--home", help="data folder (default ~/.jobscout or $JOBSCOUT_HOME)")
+    p.add_argument("--json", action="store_true", help="machine-readable output")
+    p.add_argument("--now", help=argparse.SUPPRESS)
+    p.add_argument("--version", action="version", version=f"jobscout {__version__}")
+    sp = p.add_subparsers(dest="cmd", required=True)
+
+    s = sp.add_parser("init", help="onboarding wizard -> profile.yaml")
+    s.add_argument("--demo", action="store_true", help="write the synthetic demo profile")
+    s.add_argument("--from-file", help="load answers from a YAML file instead of asking")
+    s.set_defaults(fn=cmd_init)
+
+    s = sp.add_parser("demo", help="load synthetic demo data (works offline)")
+    s.add_argument("--day", type=int, choices=(1, 2), default=1, help="1 = first snapshot, 2 = the next day's changes")
+    s.add_argument("--force", action="store_true", help="overwrite profile.yaml with the demo profile")
+    s.set_defaults(fn=cmd_demo)
+
+    s = sp.add_parser("scan", help="collect jobs from your companies (incremental)")
+    s.add_argument("--offline", action="store_true", help="use only cached and bundled data")
+    s.add_argument("--budget", type=int)
+    s.add_argument("--company")
+    s.add_argument("--no-resume", action="store_true")
+    s.set_defaults(fn=cmd_scan)
+
+    s = sp.add_parser("today", help="new, good-match leads you have not acted on")
+    s.add_argument("--offline", action="store_true")
+    s.add_argument("--no-scan", action="store_true", help="do not catch up on missed scans")
+    s.add_argument("--peek", action="store_true", help="do not mark leads as shown")
+    s.add_argument("--limit", type=int)
+    s.add_argument("--show-excluded", action="store_true")
+    s.set_defaults(fn=cmd_today)
+
+    s = sp.add_parser("explain", help="score breakdown, filters and history for one lead")
+    s.add_argument("id")
+    s.set_defaults(fn=cmd_explain)
+
+    for k in ("apply", "save"):
+        s = sp.add_parser(k, help=f"mark a lead {k}d" if k == "save" else "mark a lead applied (never shown again)")
+        s.add_argument("id")
+        s.add_argument("--notes")
+        s.set_defaults(fn=lambda a, c, k=k: _action(a, c, "applied" if k == "apply" else "saved"))
+    s = sp.add_parser("skip", help="hide a lead and record why")
+    s.add_argument("id")
+    s.add_argument("--reason", required=True, choices=l9_action.SKIP_REASONS)
+    s.set_defaults(fn=lambda a, c: _action(a, c, "skip"))
+    s = sp.add_parser("snooze", help="hide a lead for N days")
+    s.add_argument("id")
+    s.add_argument("--days", type=int, default=7)
+    s.set_defaults(fn=lambda a, c: _action(a, c, "snooze"))
+    s = sp.add_parser("status", help="move a lead along the pipeline")
+    s.add_argument("id")
+    s.add_argument("to", choices=l9_action.PIPELINE)
+    s.add_argument("--notes")
+    s.set_defaults(fn=cmd_status)
+
+    sp.add_parser("tracker", help="your pipeline").set_defaults(fn=cmd_tracker)
+    sp.add_parser("followups", help="follow-ups due (drafts only; nothing is sent)").set_defaults(fn=cmd_followups)
+    sp.add_parser("attention", help="companies that keep failing").set_defaults(fn=cmd_attention)
+
+    s = sp.add_parser("digest", help="write a Markdown + HTML digest file")
+    s.add_argument("--out")
+    s.set_defaults(fn=cmd_digest)
+
+    s = sp.add_parser("company", help="manage your company list")
+    cs = s.add_subparsers(dest="company_cmd", required=True)
+    c = cs.add_parser("add")
+    c.add_argument("name")
+    c.add_argument("--website")
+    c.add_argument("--careers-url")
+    c.add_argument("--ats", choices=list(ADAPTERS))
+    c.add_argument("--token", help="ATS board name, e.g. the Greenhouse board token")
+    c.add_argument("--city")
+    c.add_argument("--type", choices=["product", "startup", "gcc", "mnc", "service", "local_software_house"])
+    c.add_argument("--priority", choices=["watch", "normal", "quiet"], default="normal")
+    c = cs.add_parser("import")
+    c.add_argument("csv")
+    cs.add_parser("list")
+    s.set_defaults(fn=cmd_company)
+
+    sp.add_parser("doctor", help="list every host the tool may contact and whether any needs credentials").set_defaults(fn=cmd_doctor)
+    s = sp.add_parser("export", help="one file with your database and profile")
+    s.add_argument("file")
+    s.set_defaults(fn=cmd_export)
+    s = sp.add_parser("import", help="restore from an export file")
+    s.add_argument("file")
+    s.add_argument("--force", action="store_true")
+    s.set_defaults(fn=cmd_import)
+    sp.add_parser("serve", help="local dashboard (Phase 2)").set_defaults(fn=cmd_serve)
+    s = sp.add_parser("layer", help="run one pipeline layer: JSON on stdin, JSON on stdout")
+    s.add_argument("layer", choices=["normalise", "filter", "score"])
+    s.set_defaults(fn=cmd_layer)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        ctx = Ctx(args)
+        return args.fn(args, ctx) or 0
+    except (FileNotFoundError, ValueError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

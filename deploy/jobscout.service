@@ -1,0 +1,7 @@
+# ~/.config/systemd/user/jobscout.service
+[Unit]
+Description=JobScout daily scan and digest
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'jobscout scan && jobscout digest'

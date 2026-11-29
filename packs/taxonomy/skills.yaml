@@ -1,0 +1,79 @@
+# Skill taxonomy: canonical name -> aliases. Matching is whole-word, case-insensitive.
+skills:
+  Python: {aliases: [python3], category: language}
+  Java: {aliases: [core java, java 8, java 11, java 17], category: language}
+  JavaScript: {aliases: [js, es6, ecmascript], category: language}
+  TypeScript: {aliases: [ts], category: language}
+  "C++": {aliases: [cpp], category: language}
+  "C#": {aliases: [csharp, c sharp], category: language}
+  C: {aliases: [c programming, c language], category: language}
+  Go: {aliases: [golang], category: language}
+  PHP: {aliases: [], category: language}
+  Kotlin: {aliases: [], category: language}
+  Swift: {aliases: [], category: language}
+  Rust: {aliases: [], category: language}
+  Ruby: {aliases: [], category: language}
+  SQL: {aliases: [t-sql, pl/sql, plsql], category: data}
+  HTML: {aliases: [html5], category: web}
+  CSS: {aliases: [css3, scss, sass], category: web}
+  React: {aliases: [react.js, reactjs, react js], category: frontend}
+  Angular: {aliases: [angularjs, angular.js], category: frontend}
+  Vue: {aliases: [vue.js, vuejs], category: frontend}
+  "Next.js": {aliases: [nextjs], category: frontend}
+  "Node.js": {aliases: [nodejs, node js, node], category: backend}
+  Express: {aliases: [express.js, expressjs], category: backend}
+  Django: {aliases: [], category: backend}
+  Flask: {aliases: [], category: backend}
+  FastAPI: {aliases: [], category: backend}
+  Spring Boot: {aliases: [springboot, spring framework], category: backend}
+  Laravel: {aliases: [], category: backend}
+  ".NET": {aliases: [dotnet, asp.net, .net core, asp.net core], category: backend}
+  PostgreSQL: {aliases: [postgres, postgresql], category: data}
+  MySQL: {aliases: [mariadb], category: data}
+  MongoDB: {aliases: [mongo], category: data}
+  Redis: {aliases: [], category: data}
+  Git: {aliases: [github, gitlab, version control], category: tools}
+  Docker: {aliases: [containers, containerization], category: devops}
+  Kubernetes: {aliases: [k8s], category: devops}
+  AWS: {aliases: [amazon web services, ec2, s3], category: cloud}
+  Azure: {aliases: [microsoft azure], category: cloud}
+  GCP: {aliases: [google cloud], category: cloud}
+  Linux: {aliases: [ubuntu, bash, shell scripting], category: devops}
+  CI/CD: {aliases: [jenkins, github actions, gitlab ci], category: devops}
+  Selenium: {aliases: [selenium webdriver], category: qa}
+  Pytest: {aliases: [], category: qa}
+  JUnit: {aliases: [testng], category: qa}
+  Postman: {aliases: [api testing], category: qa}
+  Manual Testing: {aliases: [test cases, test case design, qa testing], category: qa}
+  Cypress: {aliases: [playwright], category: qa}
+  Android: {aliases: [android sdk, android studio], category: mobile}
+  Flutter: {aliases: [dart], category: mobile}
+  React Native: {aliases: [react-native], category: mobile}
+  iOS: {aliases: [swiftui], category: mobile}
+  REST API: {aliases: [restful, rest apis, restful apis], category: backend}
+  GraphQL: {aliases: [], category: backend}
+  Kafka: {aliases: [apache kafka], category: data}
+  Pandas: {aliases: [numpy], category: data}
+  Machine Learning: {aliases: [ml, scikit-learn, sklearn, deep learning], category: ml}
+  TensorFlow: {aliases: [pytorch, keras], category: ml}
+  Power BI: {aliases: [powerbi, tableau], category: data}
+  Excel: {aliases: [ms excel, advanced excel], category: data}
+  Data Structures: {aliases: [dsa, data structures and algorithms, algorithms], category: fundamentals}
+  OOP: {aliases: [object oriented programming, object-oriented], category: fundamentals}
+  Figma: {aliases: [], category: design}
+  WordPress: {aliases: [], category: web}
+
+# First matching family wins; keywords are regexes tested against the lower-cased title.
+role_families:
+  - {family: qa, keywords: ['\bqa\b', 'sdet', '\btest(ing|er)?\b', 'quality (assurance|engineer)', 'automation test']}
+  - {family: devops, keywords: ['devops', '\bsre\b', 'site reliability', 'cloud (engineer|support)', 'infrastructure', 'platform engineer']}
+  - {family: security, keywords: ['security', 'infosec', 'penetration', 'soc analyst']}
+  - {family: data_ml, keywords: ['data scien', 'machine learning', '\bml\b', '\bai\b', 'data engineer', 'data analyst', 'analytics', 'business intelligence']}
+  - {family: mobile, keywords: ['android', '\bios\b', 'flutter', 'react native', 'mobile']}
+  - {family: embedded, keywords: ['embedded', 'firmware', '\biot\b', 'vlsi']}
+  - {family: support, keywords: ['support engineer', 'technical support', 'application support', 'customer support engineer']}
+  - {family: eng_manager, keywords: ['engineering manager', 'tech(nical)? lead', 'delivery manager', 'project manager']}
+  - {family: fullstack, keywords: ['full[- ]?stack', '\bmern\b', '\bmean\b']}
+  - {family: frontend, keywords: ['front[- ]?end', '\bui (developer|engineer)', 'react', 'angular', '\bvue\b', 'web designer']}
+  - {family: backend, keywords: ['back[- ]?end', 'java\b', 'python', 'node', 'php', '\.net', 'django', 'golang', 'api developer']}
+  - {family: software, keywords: ['software (engineer|developer|development)', '\bsde\b', 'programmer', 'developer', 'engineer trainee', 'associate engineer']}
