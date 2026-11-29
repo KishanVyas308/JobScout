@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block body %}<h1>Filtered out</h1><p class="mut">Nothing is hidden silently: every role removed by your filters is here, with the reason.</p>
+{% for r in rows %}<div class="card"><a href="{{ url_for('lead', lid=r.id) }}">{{ r.title }}</a> — {{ r.company }}<ul>{% for x in r.reasons %}<li>{{ x }}</li>{% endfor %}</ul></div>{% else %}<div class="card">Nothing filtered out.</div>{% endfor %}
+{% endblock %}

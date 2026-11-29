@@ -7,9 +7,9 @@ It runs on your own PC. It needs **no account, API key, sign-in or paid service*
 It finds leads, tells you why each one fits, flags risky offers with evidence, remembers what you applied to or skipped,
 and reports only what *changed* each day.
 
-> Status: **Phase 1 (v0.1)**. The engine, scheduler and CLI work and are tested offline on synthetic data.
-> Not yet live-verified against any real company board (see "What is unverified"). The dashboard, paste-to-lead,
-> `.eml` import, self-discovery and switcher mode are later phases.
+> Status: **Phase 2 (v0.2)**. Engine, scheduler, CLI, local dashboard, paste-to-lead, `.eml`/`.mbox` import, answers bank and
+> self-discovery work and are tested offline on synthetic data. Not yet live-verified against any real company board
+> (see "What is unverified"). Switcher mode and later phases are not built.
 
 ## Try it in two minutes (no network)
 
@@ -42,6 +42,12 @@ jobscout scan                                   # online: polite, cached, robots
 jobscout today                                  # new, good-match leads you have not acted on
 jobscout apply <id> | save <id> | skip <id> --reason wrong_stack | snooze <id> --days 7
 jobscout tracker ; jobscout followups ; jobscout digest
+jobscout serve                                  # dashboard at http://127.0.0.1:8765 (localhost only, no CDN, no JavaScript)
+pbpaste | jobscout paste                        # any WhatsApp/Telegram/placement-cell text becomes a scored lead (macOS; or --file)
+jobscout import-email alert.eml                 # saved alert email or .mbox; links are listed, never opened
+jobscout answers set notice_period "Immediate"  # local answers bank
+jobscout discover overpass --city Ahmedabad     # IT offices from OpenStreetMap (public, cached, run rarely)
+jobscout discover detect                        # find each company's careers page / ATS from its own homepage
 jobscout export backup.zip ; jobscout import backup.zip --force
 ```
 
@@ -50,7 +56,7 @@ Run it daily with the templates in `deploy/` (cron, launchd, systemd timer). If 
 ## How it works
 
 `L0 profile → L1 discovery → L2 collection → L3 normalisation → L4 identity → L5 hard filters → L6 scoring → L7 trust → L8 enrichment → L9 action → L10 feedback`
-(L1, L8 and L10 are later phases). Each layer is its own module; `jobscout layer normalise|filter|score` runs one layer with JSON in and JSON out.
+(L8 and L10 are later phases; L1 discovery is partial: your CSV, snowballing from pasted leads and emails, OpenStreetMap, homepage detection). Each layer is its own module; `jobscout layer normalise|filter|score` runs one layer with JSON in and JSON out.
 
 * **India-specific normalisation:** "0-1 yrs", "SDE-2", "Trainee", "GET" → experience range and level; "12-18 LPA", "₹1.2L/month",
   "₹15,00,000 p.a." → annual INR, with **stipend kept separate from CTC**; notice period; batch/degree/percentage/backlog eligibility;
@@ -96,6 +102,10 @@ Expect coverage in Ahmedabad, Vadodara or Surat to build up over days and weeks,
 
 ## What is unverified (be sceptical)
 
+* **The dashboard has been exercised only through Flask's test client and one `curl`, not by a person in a browser.** Layout, mobile view and accessibility are unchecked.
+* **Paste and email parsing are heuristics tuned on a few synthetic posts.** Expect misses on real WhatsApp text; the company name is the weakest field (you can supply it with `--company`). An alert digest with unusual formatting falls back to one lead per email.
+* **Overpass and homepage detection have never run against the live services**; they are tested on synthetic responses and the cache. OpenStreetMap data is © OpenStreetMap contributors (ODbL); keep that attribution if you share it.
+
 * **No live request has been made to Greenhouse, Lever or Ashby.** Endpoint shapes come from public documentation as I knew it; the fixtures are
   synthetic. Run one real board end-to-end and compare against `docs/sources/*.md` before trusting a parser.
 * Terms of use and rate limits for each source are linked in the source cards but **were not re-read**.
@@ -116,7 +126,7 @@ See [docs/contributing.md](docs/contributing.md): add a company, a city, or an a
 
 ## Roadmap
 
-Phase 2: local dashboard (no CDN), paste-to-lead, `.eml` import, answers bank, self-discovery. Phase 3: switcher mode, more city packs, remote feeds,
+Phase 2 (done, except as listed below): dashboard, paste-to-lead, `.eml` import, answers bank, discovery. Not yet: HTMX (needs a vendored download; the dashboard uses plain forms), per-lead application pack, Wikidata and startup-news RSS discovery. Phase 3: switcher mode, more city packs, remote feeds,
 server setup. Phase 4: feedback loop, skill-gap plans, weekly reports. Optional account-based plugins (IMAP, Telegram, ntfy, scheduled Action) only on request.
 
 MIT licensed.

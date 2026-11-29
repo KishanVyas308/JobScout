@@ -54,6 +54,9 @@ CREATE TABLE IF NOT EXISTS actions(
   id INTEGER PRIMARY KEY, fingerprint TEXT, kind TEXT,   -- skip | snooze
   reason TEXT DEFAULT '', until TEXT, at TEXT
 );
+CREATE TABLE IF NOT EXISTS answers(
+  key TEXT PRIMARY KEY, value TEXT, updated_at TEXT
+);
 CREATE TABLE IF NOT EXISTS applications(
   fingerprint TEXT PRIMARY KEY, company_id INTEGER,
   status TEXT,   -- saved|applied|referred|interviewing|offer|closed

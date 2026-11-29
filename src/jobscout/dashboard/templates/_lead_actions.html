@@ -1,0 +1,5 @@
+<form class="inline" method="post" action="{{ url_for('act', lid=d.id) }}"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="applied"><button class="primary">I applied</button></form>
+<form class="inline" method="post" action="{{ url_for('act', lid=d.id) }}"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="saved"><button>Save</button></form>
+<form class="inline" method="post" action="{{ url_for('act', lid=d.id) }}"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="snooze"><input type="hidden" name="days" value="7"><button>Snooze 7d</button></form>
+<form class="inline" method="post" action="{{ url_for('act', lid=d.id) }}"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="skip">
+<select name="reason">{% for r in reasons %}<option>{{ r }}</option>{% endfor %}</select><button>Skip</button></form>

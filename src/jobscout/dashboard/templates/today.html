@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block body %}
+<h1>Today <span class="mut">({{ items|length }})</span></h1>
+{% if run %}<p class="mut">Last scan: {{ run }}</p>{% endif %}
+{% for d in items %}{% set d = d %}
+<div class="card"><span class="score">{{ d.score }}</span>
+<b><a href="{{ url_for('lead', lid=d.id) }}">{{ d.title }}</a></b> — {{ d.company }}
+<div class="mut">{{ d.cities|join(', ') or 'location not stated' }} · {{ d.company_type }}{% if d.kind == 'lead' %} · <span class="tag">lead</span>{% endif %}{% if d.reappeared %} · shown before, one reminder{% endif %}</div>
+{% if d.note %}<p class="warn">{{ d.note }}</p>{% endif %}
+<ul>{% for w in d.why[:4] %}<li>{{ w }}</li>{% endfor %}</ul>
+{% if d.gaps %}<div class="mut">Gaps: {{ d.gaps|join(', ') }}</div>{% endif %}
+{% for w in d.warnings %}<div class="warn">Heads-up: {{ w }}</div>{% endfor %}
+{% for t in d.trust %}<div class="warn">Sign to check: {{ t.label }} — <i>{{ t.evidence }}</i></div>{% endfor %}
+<p>{% if d.url|safe_url %}<a href="{{ d.url|safe_url }}" rel="noopener noreferrer" target="_blank">Open posting ↗</a>{% endif %}</p>
+{% include "_lead_actions.html" %}</div>
+{% else %}<div class="card">Nothing new that matches. Run <code>jobscout scan</code>, paste a lead, or check <a href="{{ url_for('excluded') }}">what was filtered out</a>.</div>{% endfor %}
+{% endblock %}

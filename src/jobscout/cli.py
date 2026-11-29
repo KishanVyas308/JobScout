@@ -11,7 +11,9 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 
-from . import __version__, demo as demo_mod, digest as digest_mod, guards
+from urllib.parse import urlparse
+
+from . import __version__, demo as demo_mod, digest as digest_mod, discovery, emailimport, guards, paste as paste_mod
 from .config import data_dir, home_dir, iso, load_config, parse_iso, utcnow
 from .db import connect
 from .layers import l0_profile, l3_normalise, l5_filters, l6_scoring, l9_action
@@ -296,8 +298,86 @@ def cmd_import(a, ctx: Ctx):
 
 
 def cmd_serve(a, ctx: Ctx):
-    print("The local dashboard arrives in Phase 2. Use `jobscout today`, `tracker` and `digest` for now.", file=sys.stderr)
-    return 2
+    from .dashboard.app import create_app
+    app = create_app(ctx.home)
+    print(f"JobScout dashboard on http://{a.host}:{a.port}  (Ctrl+C to stop)")
+    if a.host not in ("127.0.0.1", "localhost", "::1"):
+        print("Refusing to bind beyond localhost: private-network mode with a local password arrives in Phase 3.", file=sys.stderr)
+        return 2
+    app.run(host=a.host, port=a.port, debug=False)
+    return 0
+
+
+def _after_add(ctx: Ctx, r: dict) -> str:
+    s = f"{r['event']}: {r['title']} — {r['company']}  id {r['id']}"
+    if "score" in r:
+        s += f"  score {r['score']}" + ("" if r["passed"] else "  (filtered out: " + "; ".join(r["exclusions"]) + ")")
+    s += "".join(f"\n  sign to check: {t['label']} — {t['evidence']}" for t in r.get("trust", []))
+    return s
+
+
+def cmd_paste(a, ctx: Ctx):
+    text = Path(a.file).read_text() if a.file else sys.stdin.read()
+    if not text.strip():
+        print("nothing to read (pipe text in, or use --file)", file=sys.stderr)
+        return 2
+    r = paste_mod.add_lead(ctx.conn, text, ctx.now, company_hint=a.company, profile=ctx.profile(), cfg=ctx.cfg)
+    emit(ctx, r, _after_add(ctx, r))
+    return 0
+
+
+def cmd_import_email(a, ctx: Ctx):
+    leads = emailimport.extract_leads(Path(a.file))
+    prof = ctx.profile()
+    res = [paste_mod.add_lead(ctx.conn, l["text"], ctx.now, company_hint=l["company_hint"], source="email") for l in leads]
+    from .scheduler.runner import evaluate_all
+    evaluate_all(ctx.conn, prof, CityDB.load(), ctx.cfg, ctx.now)
+    ctx.conn.commit()
+    emit(ctx, {"messages_leads": len(res), "new": sum(r["event"] == "new" for r in res), "leads": res},
+         f"{len(res)} lead(s) found, {sum(r['event'] == 'new' for r in res)} new. Links were not opened; see `jobscout today`.")
+    return 0
+
+
+def cmd_answers(a, ctx: Ctx):
+    if a.answers_cmd == "set":
+        l9_action.answer_set(ctx.conn, a.key, a.value, ctx.now)
+    data = l9_action.answers(ctx.conn)
+    if a.answers_cmd == "get":
+        data = {a.key: data.get(a.key, "")}
+    emit(ctx, data, "\n".join(f"{k}: {v or '(blank)'}" for k, v in data.items()))
+    return 0
+
+
+def cmd_discover(a, ctx: Ctx):
+    if a.discover_cmd == "overpass":
+        url = discovery.overpass_url(a.city)
+        f = Fetcher(ctx.home / "cache", {discovery.OVERPASS_HOST}, offline=a.offline, min_interval=ctx.cfg["network"]["min_interval_s"],
+                    timeout=ctx.cfg["network"]["timeout_s"], retries=ctx.cfg["network"]["retries"], cache_ttl_hours=24 * 30)
+        rows = discovery.parse_overpass(f.get(url, documented_api=True).text)
+        n = discovery.add_discovered(ctx.conn, rows, a.city)
+        emit(ctx, {"found": len(rows), "added": n}, f"OpenStreetMap: {len(rows)} IT offices in {a.city}, {n} new. "
+             "Data (c) OpenStreetMap contributors, ODbL. Run `jobscout discover detect` to find their careers pages.")
+        return 0
+    rows = ctx.conn.execute("SELECT * FROM companies WHERE ats='' AND website!='' " + ("AND name=? " if a.company else "") +
+                            "ORDER BY name LIMIT ?", ((a.company,) if a.company else ()) + (a.limit,)).fetchall()
+    hosts = {(urlparse(r["website"]).hostname or "").lower() for r in rows}
+    f = Fetcher(ctx.home / "cache", hosts | runner.allowed_hosts(ctx.conn, ctx.cfg), offline=a.offline,
+                min_interval=ctx.cfg["network"]["min_interval_s"], timeout=ctx.cfg["network"]["timeout_s"],
+                retries=ctx.cfg["network"]["retries"], cache_ttl_hours=24 * 7)
+    found, errs = [], []
+    for r in rows:
+        try:
+            html = f.get(r["website"]).text
+        except Exception as e:      # robots, timeout, offline miss: skip this company, keep going
+            errs.append({"company": r["name"], "error": str(e)[:160]})
+            continue
+        d = discovery.detect_ats(html, r["website"])
+        if discovery.apply_detection(ctx.conn, r["id"], d):
+            found.append({"company": r["name"], **d})
+    emit(ctx, {"checked": len(rows), "found": found, "errors": errs},
+         f"Checked {len(rows)} homepage(s): {len(found)} careers page/ATS found, {len(errs)} skipped.\n"
+         + "\n".join(f"  {x['company']}: {x['ats']} {x['ats_token'] or x['careers_url']}" for x in found))
+    return 0
 
 
 def cmd_layer(a, ctx: Ctx):
@@ -404,7 +484,35 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("file")
     s.add_argument("--force", action="store_true")
     s.set_defaults(fn=cmd_import)
-    sp.add_parser("serve", help="local dashboard (Phase 2)").set_defaults(fn=cmd_serve)
+    s = sp.add_parser("serve", help="local dashboard (localhost only)")
+    s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--port", type=int, default=8765)
+    s.set_defaults(fn=cmd_serve)
+    s = sp.add_parser("paste", help="turn pasted job text (stdin or --file) into a lead")
+    s.add_argument("--file")
+    s.add_argument("--company", help="employer name if the text does not say")
+    s.set_defaults(fn=cmd_paste)
+    s = sp.add_parser("import-email", help="import a saved alert email (.eml) or .mbox; links are never followed")
+    s.add_argument("file")
+    s.set_defaults(fn=cmd_import_email)
+    s = sp.add_parser("answers", help="your local answers bank (notice period, links, ...)")
+    an = s.add_subparsers(dest="answers_cmd", required=True)
+    an.add_parser("list")
+    g = an.add_parser("get")
+    g.add_argument("key")
+    st = an.add_parser("set")
+    st.add_argument("key")
+    st.add_argument("value")
+    s.set_defaults(fn=cmd_answers)
+    s = sp.add_parser("discover", help="grow your company list (OpenStreetMap, careers/ATS detection)")
+    s.add_argument("--offline", action="store_true")
+    ds = s.add_subparsers(dest="discover_cmd", required=True)
+    o = ds.add_parser("overpass", help="IT offices in a city from OpenStreetMap (cached; run rarely)")
+    o.add_argument("--city", required=True)
+    d = ds.add_parser("detect", help="find careers page / ATS from each company's own homepage")
+    d.add_argument("--company")
+    d.add_argument("--limit", type=int, default=25)
+    s.set_defaults(fn=cmd_discover)
     s = sp.add_parser("layer", help="run one pipeline layer: JSON on stdin, JSON on stdout")
     s.add_argument("layer", choices=["normalise", "filter", "score"])
     s.set_defaults(fn=cmd_layer)

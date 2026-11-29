@@ -104,7 +104,10 @@ def _lead_dict(r: sqlite3.Row, norm: dict, ev: sqlite3.Row, note: str | None, re
     }
 
 
-def today(conn: sqlite3.Connection, cfg: dict, now: datetime, *, limit: int | None = None, mark: bool = True) -> list[dict]:
+def today(conn: sqlite3.Connection, cfg: dict, now: datetime, *, limit: int | None = None, mark: bool = True,
+          sticky_hours: float = 0) -> list[dict]:
+    """sticky_hours keeps leads first shown in the last N hours on the list (the dashboard uses 24 so a refresh
+    does not make them vanish); they are not counted as a second showing."""
     limit = limit or cfg["scoring"]["today_limit"]
     rows = conn.execute(
         "SELECT j.*, e.score AS score FROM jobs j JOIN evaluations e USING(fingerprint) "
@@ -116,19 +119,23 @@ def today(conn: sqlite3.Connection, cfg: dict, now: datetime, *, limit: int | No
         if hidden:
             continue
         sh = conn.execute("SELECT * FROM shown WHERE fingerprint=?", (r["fingerprint"],)).fetchone()
-        reappear = False
+        reappear = sticky = False
         if sh:
             # shown but ignored: reappears exactly once after N days, then never again
-            if sh["count"] == 1 and (now - parse_iso(sh["last_shown"])).days >= cfg["suppression"]["reappear_after_days"]:
+            if sh["count"] == 1 and (now - parse_iso(sh["first_shown"])).total_seconds() < sticky_hours * 3600:
+                sticky = True
+            elif sh["count"] == 1 and (now - parse_iso(sh["last_shown"])).days >= cfg["suppression"]["reappear_after_days"]:
                 reappear = True
             else:
                 continue
         ev = conn.execute("SELECT * FROM evaluations WHERE fingerprint=?", (r["fingerprint"],)).fetchone()
-        out.append(_lead_dict(r, json.loads(r["data"]), ev, note, reappear))
+        d = _lead_dict(r, json.loads(r["data"]), ev, note, reappear)
+        d["sticky"] = sticky
+        out.append(d)
         if len(out) >= limit:
             break
     if mark:
-        for d in out:
+        for d in (x for x in out if not x["sticky"]):
             conn.execute("INSERT INTO shown(fingerprint,first_shown,last_shown,count) VALUES(?,?,?,1) "
                          "ON CONFLICT(fingerprint) DO UPDATE SET last_shown=excluded.last_shown, count=count+1",
                          (d["fingerprint"], iso(now), iso(now)))
@@ -165,3 +172,19 @@ def tracker(conn: sqlite3.Connection, now: datetime) -> list[dict]:
              "posting": r["job_status"],
              "followup_due": bool(r["followup_at"] and parse_iso(r["followup_at"]) <= now and r["status"] in ("applied", "referred"))}
             for r in rows]
+
+
+# ------------------------------------------------------------------ answers bank (local; never sent anywhere)
+SUGGESTED_ANSWERS = ["notice_period", "expected_ctc", "current_ctc", "why_this_role", "why_leaving",
+                     "github", "linkedin", "portfolio", "work_authorisation", "relocation", "available_from"]
+
+
+def answer_set(conn, key: str, value: str, now: datetime) -> None:
+    conn.execute("INSERT INTO answers(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET "
+                 "value=excluded.value, updated_at=excluded.updated_at", (key.strip().lower().replace(" ", "_"), value, iso(now)))
+    conn.commit()
+
+
+def answers(conn) -> dict[str, str]:
+    have = {r["key"]: r["value"] for r in conn.execute("SELECT key,value FROM answers ORDER BY key")}
+    return {**{k: "" for k in SUGGESTED_ANSWERS}, **have}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block body %}<h1>Paste a lead</h1><p class="mut">WhatsApp, Telegram, LinkedIn or placement-cell text. Nothing is fetched or sent; links are kept for you to open.</p>
+<form method="post" class="card"><input type="hidden" name="_token" value="{{ token }}"><textarea name="text" placeholder="Paste the job post here" required></textarea>
+<label>Company (only if the text does not say)</label><input type="text" name="company"><p><button class="primary">Add lead</button></p></form>
+{% if r %}<div class="card"><b>{{ r.title }}</b> — {{ r.company }} <span class="mut">({{ r.event }})</span>
+{% if r.score is defined %}<p>Score {{ r.score }}{% if not r.passed %} — <span class="warn">filtered out: {{ r.exclusions|join('; ') }}</span>{% endif %}</p>{% endif %}
+{% for t in r.trust or [] %}<div class="warn">Sign to check: {{ t.label }} — <i>{{ t.evidence }}</i></div>{% endfor %}
+{% if r.contacts.emails or r.contacts.phones %}<p>Contacts found: {{ (r.contacts.emails + r.contacts.phones)|join(', ') }}</p>{% endif %}
+<p><a href="{{ url_for('lead', lid=r.id) }}">Open lead</a></p></div>{% endif %}
+{% endblock %}

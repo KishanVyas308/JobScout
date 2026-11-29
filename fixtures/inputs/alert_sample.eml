@@ -1,0 +1,25 @@
+From: "Job Alerts" <jobalerts@jobboard-demo.example>
+To: student@example.org
+Subject: 3 new jobs for you in Ahmedabad
+Date: Sat, 28 Nov 2026 08:00:00 +0530
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+New jobs matching your alert
+
+Junior Python Developer
+Orbit Demo Labs - Ahmedabad
+0-1 yrs, Python, Django
+https://jobboard-demo.example/view/1111
+
+QA Trainee
+Pixel Demo Systems - Gandhinagar
+Fresher, Selenium, manual testing
+https://jobboard-demo.example/view/2222
+
+Senior Java Architect
+Big Demo Corp - Bengaluru
+10+ years
+https://jobboard-demo.example/view/3333
+
+Unsubscribe: https://jobboard-demo.example/unsub

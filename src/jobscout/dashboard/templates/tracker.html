@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block body %}<h1>Tracker</h1>
+{% if rows %}<table><tr><th>Role</th><th>Status</th><th>Applied</th><th>Follow-up</th><th></th></tr>
+{% for r in rows %}<tr><td><a href="{{ url_for('lead', lid=r.id) }}">{{ r.title }}</a><br><span class="mut">{{ r.company }}{% if r.posting == 'closed' %} · posting closed{% endif %}</span></td>
+<td>{{ r.status }}</td><td>{{ (r.applied_at or '')[:10] }}</td><td>{% if r.followup_due %}<b class="warn">due</b>{% else %}{{ (r.followup_at or '')[:10] }}{% endif %}</td>
+<td><form class="inline" method="post" action="{{ url_for('status', lid=r.id) }}"><input type="hidden" name="_token" value="{{ token }}">
+<select name="to">{% for p in pipeline %}<option {% if p == r.status %}selected{% endif %}>{{ p }}</option>{% endfor %}</select><button>Move</button></form></td></tr>{% endfor %}</table>
+{% else %}<div class="card">Nothing tracked yet. Use “I applied” or “Save” on a lead.</div>{% endif %}
+{% for r in rows if r.followup_due %}<div class="card"><b>Draft follow-up for {{ r.title }}</b> <span class="mut">(copy it yourself; JobScout never sends)</span>
+<p>Hello, I applied for the {{ r.title }} role on {{ r.applied_at[:10] }} and wanted to check on the status. Happy to share anything else you need. Thank you.</p></div>{% endfor %}
+{% endblock %}
