@@ -42,3 +42,6 @@ It validates required fields, duplicate names and alias collisions, known ATS na
 
 ## Add a normaliser rule
 Add the failing case to `tests/test_normalise.py` first (real phrasing from postings, with company details removed).
+
+## Careers pages that need work
+If a company lists openings as text but JobScout finds none, save the page text (strip anything personal) under `fixtures/inputs/careers/`, add the layout to `tests/test_real_data_regressions.py`, and adjust `extract_openings` in `sources/careers.py`. Keep it conservative: missing a job is better than inventing one.

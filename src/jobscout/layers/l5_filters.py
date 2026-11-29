@@ -24,6 +24,18 @@ def job_tier(norm: dict, profile: dict, cities: CityDB) -> str | None:
     return min(tiers, key=order.get)
 
 
+_SOFTWARE_TITLE = re.compile(r"engineer|developer|programmer|architect|\bsde\b|technical staff|technologist|devops|\bsre\b|\bqa\b|sdet|tester", re.I)
+_OTHER_DISCIPLINE = re.compile(r"\b(sales|mechanical|civil|electrical|chemical|field|process|site|plant|production|manufacturing|"
+                               r"customer success|account|pre-?sales)\s+engineer", re.I)
+
+
+def looks_like_software(norm: dict) -> bool:
+    if norm["role_family"] != "other" or norm.get("kind", "job") == "lead" or len(norm["skills"]) >= 2:
+        return True
+    t = norm["title"]
+    return bool(_SOFTWARE_TITLE.search(t) and not _OTHER_DISCIPLINE.search(t))
+
+
 def blocked_names(profile: dict) -> list[str]:
     sw = profile.get("switcher") or {}
     names = [*profile.get("blocklist", [])]
@@ -116,6 +128,10 @@ def apply_filters(norm: dict, profile: dict, cities: CityDB, cfg: dict) -> tuple
             out("blocklist", f"{norm['company']} is on your block list")
         elif profile["mode"] == "switcher" and re.search(rf"(?<!\w){re.escape(b.lower())}(?!\w)", hay):
             out("blocklist", f"the posting mentions {b}, which is on your block list (client or employer)")
+
+    # JobScout is for software people: a non-software title with no real tech skills in its text is filtered, visibly
+    if cfg["filters"].get("software_only", True) and not looks_like_software(norm):
+        out("not_software", f"'{norm['title']}' does not look like a software role (no software title or skills found)")
 
     if profile["mode"] == "fresher":
         _fresher_checks(norm, profile, cfg, out, warn)

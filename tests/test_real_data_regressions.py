@@ -131,3 +131,77 @@ def test_bare_k_without_rupee_or_period_is_not_pay(text):
 @pytest.mark.parametrize("text,monthly", [("₹15k per month", 15_000), ("Stipend 10k-15k", 15_000), ("salary 25k per month", 25_000)])
 def test_indian_k_notation_still_parses(text, monthly):
     assert parse_pay(text)[0]["monthly_max"] == monthly
+
+
+# 8. careers pages of small Ahmedabad software companies list openings as plain text cards (no JSON-LD)
+from pathlib import Path
+from jobscout.config import data_dir
+from jobscout.sources import ADAPTERS
+
+CAREERS = data_dir() / "fixtures" / "inputs" / "careers"
+CO = {"careers_url": "https://careers.example/jobs", "city": "Ahmedabad", "name": "Acme Soft"}
+
+
+def parse_page(name):
+    return ADAPTERS["careers"].parse((CAREERS / name).read_text(), CO)
+
+
+def test_text_cards_become_jobs_with_wrapped_titles_and_meta():
+    jobs = [j for j in parse_page("cards_with_meta.html") if j.kind == "job"]
+    assert [j.title for j in jobs] == ["Business Development Executive", "Java Developer", "Junior Python Developer"]
+    assert "Experience: 2 - 5 Years" in jobs[1].description and jobs[2].location == "Gandhinagar"
+    assert jobs[0].location == "Ahmedabad"                       # no location on the card: company city, flagged inferred downstream
+    assert "Backend Engineer" not in {j.title for j in jobs}      # after the section ended, a stray heading is not an opening
+
+
+def test_repeated_cards_are_deduplicated_and_bullet_meta_gives_the_location():
+    jobs = [j for j in parse_page("cards_repeated_bullets.html") if j.kind == "job"]
+    assert [j.title for j in jobs] == ["QA Automation Engineer", "Director of Product Management"]
+    assert jobs[0].location == "Ahmedabad • Full-Time • On-site"
+    assert "Introduce yourself" not in {j.title for j in jobs}
+
+
+def test_testimonials_and_culture_sections_never_become_jobs():
+    assert [j for j in parse_page("testimonials_only.html") if j.kind == "job"] == []
+
+
+def test_extracted_jobs_flow_through_the_pipeline_with_experience_and_region(cities, tax, profile, cfg):
+    jobs = {j.title: j for j in parse_page("cards_with_meta.html") + parse_page("cards_repeated_bullets.html") if j.kind == "job"}
+    norm = lambda t: l3_normalise.normalise_job({"title": t, "location": jobs[t].location, "description": jobs[t].description}, CO, cities, tax)
+    java, jr, us = norm("Java Developer"), norm("Junior Python Developer"), norm("Director of Product Management")
+    assert java["exp"]["min"] == 2 and "experience" in {e["code"] for e in l5_filters.apply_filters(java, profile, cities, cfg)[0]}
+    assert jr["exp"]["max"] == 1 and l5_filters.apply_filters(jr, profile, cities, cfg)[0] == []
+    assert us["foreign_region"] and "region" in {e["code"] for e in l5_filters.apply_filters(us, profile, cities, cfg)[0]}
+
+
+def test_json_ld_jobs_are_not_duplicated_by_text_extraction():
+    html = ('<script type="application/ld+json">{"@type":"JobPosting","title":"Java Developer","identifier":{"value":"J1"},'
+            '"jobLocation":{"address":{"addressLocality":"Surat"}}}</script><h2>Current Openings</h2><h3>Java Developer</h3><a>Apply</a>')
+    jobs = [j for j in ADAPTERS["careers"].parse(html, CO) if j.kind == "job"]
+    assert [j.title for j in jobs] == ["Java Developer"] and jobs[0].ext_id == "J1"
+
+
+# 9. a software tool should not surface sales / finance / ops roles
+@pytest.mark.parametrize("title", ["Business Development Executive", "Account Executive, SMB", "Accounts Payable Analyst",
+                                   "Workplace Experience Manager", "Social Media, Customer Support Associate",
+                                   "Sales Engineer", "Mechanical Engineer", "Director of Product Management"])
+def test_non_software_roles_are_filtered_with_a_reason(cities, tax, profile, cfg, title):
+    ex, _ = l5_filters.apply_filters(job(cities, tax, "Ahmedabad", title=title, desc="Experience: 1+ Years"), profile, cities, cfg)
+    assert "not_software" in {e["code"] for e in ex}
+
+
+def test_software_roles_and_odd_titles_with_real_skills_are_kept(cities, tax, profile, cfg):
+    for title, desc in (("Java Developer", "0-1 yrs"), ("Member of Technical Staff", "0-1 yrs. Python and Django, REST APIs"),
+                        ("QA Trainee", "Selenium"), ("Junior Python Developer", ""), ("Senior Engineer", "Python"),
+                        ("Staff Engineer", ""),
+                        ("Privacy & Civil Liberties Engineer - New Grad", "")):
+        ex, _ = l5_filters.apply_filters(job(cities, tax, "Ahmedabad", title=title, desc=desc), profile, cities, cfg)
+        assert "not_software" not in {e["code"] for e in ex}, title
+
+
+def test_leads_and_the_off_switch_are_exempt(cities, tax, profile, cfg):
+    n = job(cities, tax, "Ahmedabad", title="Walk-in drive (see careers page)")
+    n["kind"] = "lead"
+    assert "not_software" not in {e["code"] for e in l5_filters.apply_filters(n, profile, cities, cfg)[0]}
+    cfg["filters"]["software_only"] = False
+    assert "not_software" not in {e["code"] for e in l5_filters.apply_filters(job(cities, tax, "Ahmedabad", title="Account Executive"), profile, cities, cfg)[0]}

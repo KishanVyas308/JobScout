@@ -35,6 +35,7 @@ DEFAULTS: dict = {
         "followup_days": 6,
     },
     "filters": {
+        "software_only": True,             # hide sales/ops/finance roles; set false to see everything
         "fresher_max_exp_years": 1.0,
         "switcher_stretch_years": 2.0,     # a role may ask this many years more than you have
         "switcher_pay_tolerance": 0.9,     # stated pay must reach this share of your expected CTC
